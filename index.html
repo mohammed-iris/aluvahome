@@ -190,7 +190,7 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 /* ================= PLAN DATA =================
    Coordinates are in pixels of the floor plan rendered at 100 dpi (71 px ≈ 1 m, checked against labelled room sizes).
    Edit these arrays to correct a wall or move furniture. */
-const S=71, OX=820 /* 71 px per metre: checked against the plan's labelled room sizes (toilet 1.84x2.15, bedroom 3.6x3.68, kitchen 5.27x4.98) */, OY=540, H=3.0, T=0.23, H2=6.3; /* H2: double-height courtyard */
+const S=71, OX=820 /* 71 px per metre: checked against the plan's labelled room sizes (toilet 1.84x2.15, bedroom 3.6x3.68, kitchen 5.27x4.98) */, OY=540, H=3.05 /* 10 ft: 7 ft lintel + 3 ft above (Iris) */, LINTEL=2.13, T=0.23, H2=6.3; /* H2: double-height courtyard */
 const X=p=>(p-OX)/S, Z=p=>(p-OY)/S;
 
 /* rooms: name, rect(s) in px, finish zone, walk viewpoint [x,y,yaw] */
@@ -252,7 +252,7 @@ const WALLS=[
  ['v',979,620,953,[{t:'d',a:628,b:700},{t:'w',a:767,b:860,sill:.45}]],
  ['v',1300,620,850,[{t:'w',a:690,b:775}]],
  ['v',1191,850,953],
- ['v',693,492,605,[],{accent:'nx'}], /* TV wall shortened (Iris) so there is a clear walkway to the dining room beside the foyer steps */
+ ['v',693,492,721,[{t:'o',a:492,b:536},{t:'o',a:677,b:721}],{accent:'nx'}], /* TV wall: 2 m wide, centred between kitchen and foyer walls, with 7 ft lintels over the walkways either side (Iris) */
  ['v',595,721,907,[{t:'d',a:780,b:860}]],
  ['v',768,721,907,[{t:'w',a:766,b:860}]],
 ];
@@ -343,7 +343,7 @@ const ITEMS=[
  {id:'arm2',g:'arms',n:'Armchairs',k:'arm',x:594,y:640,r:180,cs:'fabric'},
  {id:'ctab',n:'Coffee table',k:'ctable',x:540,y:578,cs:'wood'},
  {id:'rug',n:'Rug',k:'rug',x:535,y:585,cs:'fabric'},
- {id:'tv',n:'TV and console',k:'tv',x:670,y:548,r:-90,cs:'wood'},
+ {id:'tv',n:'TV and console',k:'tv',x:670,y:606,r:-90,cs:'wood'},
  {id:'dining',n:'Dining set',k:'dining',x:826,y:612,cs:'wood'},
  {id:'island',n:'Breakfast island',k:'island',x:969,y:286,cs:null},
  {id:'stools',n:'Bar stools',k:'stools',x:965,y:340,cs:'fabric'},
@@ -372,7 +372,7 @@ const ITEMS=[
  ...[612,656,700,744].map((x,i)=>({id:'pF'+i,g:'plantsF',n:'Front planters',k:'plant',x,y:935,cs:'pot',s:2})),
  /* new items go at the end so older share links still open */
  {id:'tree',hide:1,n:'Courtyard tree',k:'plant',x:948,y:875,cs:'pot',s:1,sc:2.4},
- {id:'hutch',idea:1,n:'Green glass-front dresser',k:'hutch',x:706,y:548,r:90,cs:null},
+ {id:'hutch',idea:1,n:'Green glass-front dresser',k:'hutch',x:706,y:606,r:90,cs:null},
 ];
 
 /* ================= SCENE ================= */
@@ -471,7 +471,7 @@ function buildWalls(){scene.remove(wallG);wallG.traverse(o=>o.geometry&&o.geomet
   for(const p of [...ops].sort((p,q)=>p.a-q.a)){const a=cv2(p.a),b=cv2(p.b);seg(ax,c,cur,a,o.y0??WB,hh,true,o);
    const m=(a+b)/2,d=T/2+.2,sides=(ax==='h'?[roomAt(m,c-d),roomAt(m,c+d)]:[roomAt(c-d,m),roomAt(c+d,m)]).filter(Boolean).map(r=>r.lv),lo=sides.length?Math.min(...sides):0,hi=sides.length?Math.max(...sides):0;
    const base=p.t==='w'?lo:p.t==='s'?lo:hi;
-   const sill=p.t==='w'?(p.sill??.9):0,head=base+(p.t==='d'?2.1:p.t==='w'?(p.head??2.1):2.4);
+   const sill=p.t==='w'?(p.sill??.9):0,head=base+(p.head??LINTEL) /* 7 ft lintel everywhere unless a window says otherwise */;
    seg(ax,c,a,b,WB,base+sill,sill>.3,o);seg(ax,c,a,b,head,hh,false,o);
    if(p.t==='w'||p.t==='s')glass(ax,c,a,b,base+sill,head,p.t==='w');cur=b}
   seg(ax,c,cur,end,o.y0??WB,hh,true,o)}
