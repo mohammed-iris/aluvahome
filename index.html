@@ -91,8 +91,8 @@ header h1{font-size:17px}
 .tb:hover{background:light-dark(rgba(0,0,0,.05),rgba(255,255,255,.07))}
 .tb[aria-expanded=true]{background:var(--ink);color:var(--bg)}
 .tb:focus-visible,.ib:focus-visible,.tile:focus-visible,.row-b:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-#panel{top:68px;bottom:96px;width:360px;transform:translateX(calc(100% + 30px));transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility .28s;visibility:hidden;display:block;z-index:4;padding-top:0}
-#panel.open{transform:none;visibility:visible}
+#panel{top:68px;bottom:96px;width:360px;transform:translateX(calc(100% + 30px));transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .28s,visibility .28s;visibility:hidden;opacity:0;display:block;z-index:4;padding-top:0}
+#panel.open{transform:none;visibility:visible;opacity:1}
 .shead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 0 8px;margin-bottom:4px}
 .shead h2{margin:0;font-size:17px}
 .grab{display:none}
@@ -814,7 +814,7 @@ cv.addEventListener('pointerup',e=>{if(!drag)return;const moved=Math.hypot(e.cli
  for(const z of ZONES)if(zm[z.k].floor===m||zm[z.k].paint===m)zk=z.k;if(m===cabMat||m===topMat)zk='kitchen';if(m===accMat)zk='living';
  if(!zk&&h.object.parent===floorG){const r=roomAt(h.point.x,h.point.z);zk=r&&r.z}
  setSel(null);selZone=zk&&zk!=='court'&&zk!=='pond'?zk:null;updateUI();if(selZone){openSheet('finish');const d=document.querySelector(`#zones details[data-z="${selZone}"]`);if(d){d.open=true;d.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}}});
-cv.addEventListener('wheel',e=>{if(mode!=='walk')return;e.preventDefault();step(-Math.sign(e.deltaY)*.35,0)},{passive:false});
+cv.addEventListener('wheel',e=>{if(sheetOpen())closeSheet();if(mode!=='walk')return;e.preventDefault();step(-Math.sign(e.deltaY)*.35,0)},{passive:false});
 let glide=null;
 function blocked(x,z){const r=.2;if(x>X(POND[0])-r&&x<X(POND[2])+r&&z>Z(POND[1])-r&&z<Z(POND[3])+r)return true;for(const c of cols)if(x>c.x0-r&&x<c.x1+r&&z>c.z0-r&&z<c.z1+r)return true;const dx=x-SCm.x,d=Math.hypot(dx,z-SCm.z);if(dx<.05&&d>SCm.ri-.12&&d<SCm.ro+.35)return true;return Math.abs(x)>25||Math.abs(z)>25}
 function step(f,s){const fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);const dx=fx*f+rx*s,dz=fz*f+rz*s;if(!blocked(pos.x+dx,pos.z))pos.x+=dx;if(!blocked(pos.x,pos.z+dz))pos.z+=dz}
