@@ -720,7 +720,11 @@ function ffBuild(){const full=WH>H;if(FLV===0&&!full)return;const cut=full?99:1.
    B(G,w,.03,dd,sof,cx,e-.02,cz).castShadow=false;
    for(const[ln,ax,c0]of[[w,'x',z0],[w,'x',z1],[dd,'z',x0],[dd,'z',x1]]){const f=ax==='x'?B(G,ln+.04,.16,.04,sof,cx,e-.12,c0):B(G,.04,.16,ln+.04,sof,c0,e-.12,cz);
     for(let t=.3;t<ln-.2;t+=.55){const tl=ax==='x'?B(G,.06,.09,ov-.05,tail,x0+t,e-.13,c0===z0?z0+ov/2:z1-ov/2):B(G,ov-.05,.09,.06,tail,c0===x0?x0+ov/2:x1-ov/2,e-.13,z0+t);tl.castShadow=false}}};
-  hip(351,120,497,287);hip(497,120,767,479);hip(767,300,832,390);hip(497,479,772,889);hip(697,479,985,697);hip(986,244,1109,602);
+  /* roof plan from Iris's marked top view + front elevation: one long hip, ridge east-west through the stair cone, from the tower to the east end of bedroom 2;
+     separate hips over the north rooms; balcony and the toilet 2 / dress block are flat roofs */
+  hip(351,120,497,287);hip(497,120,767,390);hip(767,300,832,390);hip(497,390,985,740);
+  {const x0=X(986)-T/2,x1=X(1109)+T/2,z0=Z(fy(244))-T/2,z1=Z(fy(602))+T/2,e=FL+FH;B(G,x1-x0,.18,z1-z0,extMat,(x0+x1)/2,e-.18,(z0+z1)/2);
+   for(const[a,b,c,d]of[[x0,z0,x1,z0],[x0,z1,x1,z1],[x0,z0,x0,z1],[x1,z0,x1,z1]])B(G,Math.abs(c-a)+.15,.9,Math.abs(d-b)+.15,extMat,(a+c)/2,e,(b+d)/2);B(G,x1-x0+.3,.08,z1-z0+.3,sof,(x0+x1)/2,e+.9,(z0+z1)/2)}
   /* banded white cornice round the first-floor walls, as in the renders */
   for(const[a,b,c,d]of[[351,120,501,287],[497,120,767,479],[497,479,985,697],[986,244,1109,602]]){const x0=X(a)-T/2,x1=X(c)+T/2,z0=Z(fy(b))-T/2,z1=Z(fy(d))+T/2;B(G,x1-x0+.12,.14,z1-z0+.12,sof,(x0+x1)/2,FL-.32,(z0+z1)/2).castShadow=false}
   /* front balcony: square columns carrying a flat roof slab with a moulded cornice, metal railing */
