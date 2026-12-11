@@ -139,7 +139,7 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 /* ================= PLAN DATA =================
    Coordinates are in pixels of the floor plan rendered at 100 dpi (74 px ≈ 1 m).
    Edit these arrays to correct a wall or move furniture. */
-const S=74, OX=820, OY=540, H=3.0, T=0.23;
+const S=74, OX=820, OY=540, H=3.0, T=0.23, H2=6.3; /* H2: double-height courtyard */
 const X=p=>(p-OX)/S, Z=p=>(p-OY)/S;
 
 /* rooms: name, rect(s) in px, finish zone, walk viewpoint [x,y,yaw] */
@@ -156,7 +156,7 @@ const ROOMS=[
  {n:'Library',r:[[979,620,1300,850],[979,850,1191,953]],z:'library',v:[1005,645,-2.45]},
  {n:'Foyer',r:[[595,721,768,907]],z:'living',v:[660,885,0]},
  {n:'Verandah',r:[[478,721,595,914]],z:'outdoor',v:[505,830,-1.57],open:1},
- {n:'Courtyard',r:[[768,721,979,893]],z:'court',v:[800,880,-.8],open:1},
+ {n:'Courtyard',r:[[768,721,979,893]],z:'court',v:[785,745,-2.3],open:1},
 ];
 /* floor levels: these rooms sit 45 cm below the foyer, library, patio and verandah */
 const LOW=-.45,SUNK=['Living room','Dining','Kitchen','Bedroom','Toilet','Utility','Powder room','Wash','Courtyard'];
@@ -183,7 +183,9 @@ const WALLS=[
  ['h',721,486,768,[{t:'o',a:602,b:688}]],
  ['h',721,768,979,[{t:'s',a:780,b:970}]],
  ['h',907,595,768],
- ['h',893,768,979,[],{h:1.0}],
+ /* double-height courtyard: tall front wall with long windows, and upper walls closing the volume above the ground floor */
+ ['h',893,768,979,[{t:'w',a:788,b:830,sill:.4,head:6.0},{t:'w',a:853,b:895,sill:.4,head:6.0},{t:'w',a:918,b:960,sill:.4,head:6.0}],{h:H2}],
+ ['v',768,721,893,[],{y0:H,h:H2}],['v',979,721,893,[],{y0:H,h:H2}],['h',721,768,979,[],{y0:H,h:H2}],
  ['h',953,979,1191,[{t:'w',a:1040,b:1130,sill:.6}]],
  ['h',850,1191,1300],
  ['v',339,127,296],
@@ -305,6 +307,8 @@ const ITEMS=[
  ...[760,792,825,858].map((y,i)=>({id:'pC'+i,g:'plantsC',n:'Courtyard plants',k:'plant',x:948,y,cs:'pot',s:0,sc:1.15})),
  {id:'pC4',g:'plantsC',n:'Courtyard plants',k:'plant',x:830,y:862,cs:'pot',s:0,sc:1.3},
  ...[612,656,700,744].map((x,i)=>({id:'pF'+i,g:'plantsF',n:'Front planters',k:'plant',x,y:935,cs:'pot',s:2})),
+ /* new items go at the end so older share links still open */
+ {id:'tree',n:'Courtyard tree',k:'plant',x:865,y:795,cs:'pot',s:1,sc:2.4},
 ];
 
 /* ================= SCENE ================= */
@@ -383,13 +387,13 @@ function glass(ax,c,a,b,y0,y1,block){y1=Math.min(y1,WH);if(y1<=y0)return;const h
 if(block)cols.push(h?{x0:a,x1:b,z0:c-.05,z1:c+.05}:{x0:c-.05,x1:c+.05,z0:a,z1:b})}
 function buildWalls(){scene.remove(wallG);wallG.traverse(o=>o.geometry&&o.geometry.dispose());wallG=new THREE.Group();cols=[];scene.add(wallG);
  for(const[ax,lp,ap,bp,ops=[],o={}]of WALLS){const cv2=ax==='h'?X:Z,c=(ax==='h'?Z:X)(lp),hh=o.h||H;let cur=cv2(ap)-T/2;const end=cv2(bp)+T/2;
-  for(const p of [...ops].sort((p,q)=>p.a-q.a)){const a=cv2(p.a),b=cv2(p.b);seg(ax,c,cur,a,LOW,hh,true,o);
+  for(const p of [...ops].sort((p,q)=>p.a-q.a)){const a=cv2(p.a),b=cv2(p.b);seg(ax,c,cur,a,o.y0??LOW,hh,true,o);
    const m=(a+b)/2,d=T/2+.2,sides=(ax==='h'?[roomAt(m,c-d),roomAt(m,c+d)]:[roomAt(c-d,m),roomAt(c+d,m)]).filter(Boolean).map(r=>r.lv),lo=sides.length?Math.min(...sides):0,hi=sides.length?Math.max(...sides):0;
    const base=p.t==='w'?lo:p.t==='s'?lo:hi;
    const sill=p.t==='w'?(p.sill??.9):0,head=base+(p.t==='d'?2.1:p.t==='w'?(p.head??2.1):2.4);
    seg(ax,c,a,b,LOW,base+sill,sill>.3,o);seg(ax,c,a,b,head,hh,false,o);
    if(p.t==='w'||p.t==='s')glass(ax,c,a,b,base+sill,head,p.t==='w');cur=b}
-  seg(ax,c,cur,end,LOW,hh,true,o)}
+  seg(ax,c,cur,end,o.y0??LOW,hh,true,o)}
  /* curved stair wall */
  const n=28,R=SCm.ro+T/2-.02;for(let i=0;i<n;i++){const a0=Math.PI/2+i*Math.PI/n,a1=a0+Math.PI/n,p0=[SCm.x+Math.cos(a0)*R,SCm.z-Math.sin(a0)*R],p1=[SCm.x+Math.cos(a1)*R,SCm.z-Math.sin(a1)*R];
   const L=Math.hypot(p1[0]-p0[0],p1[1]-p0[1])+.02,m=new THREE.Mesh(new THREE.BoxGeometry(L,Math.min(H,WH)-LOW,T),[extMat,extMat,extMat,extMat,extMat,zm.living.paint]);
@@ -399,7 +403,7 @@ function buildWalls(){scene.remove(wallG);wallG.traverse(o=>o.geometry&&o.geomet
  ceilG.visible=WH>=H&&mode==='walk'}
 /* ceilings for walk mode */
 const ceilG=new THREE.Group();scene.add(ceilG);
-{const cm=M('#fbfaf7',.95);cm.emissive.set('#f3efe8');cm.emissiveIntensity=.18;cm.side=THREE.DoubleSide;for(const q of RECTS){if(q.room.open)continue;const m=new THREE.Mesh(new THREE.PlaneGeometry(q.x1-q.x0,q.z1-q.z0),cm);m.rotation.x=Math.PI/2;m.position.set((q.x0+q.x1)/2,H,(q.z0+q.z1)/2);ceilG.add(m)}}
+{const cm=M('#fbfaf7',.95);cm.emissive.set('#f3efe8');cm.emissiveIntensity=.18;cm.side=THREE.DoubleSide;for(const q of RECTS){if(q.room.open&&q.room.n!=='Courtyard')continue;const m=new THREE.Mesh(new THREE.PlaneGeometry(q.x1-q.x0,q.z1-q.z0),cm);m.rotation.x=Math.PI/2;m.position.set((q.x0+q.x1)/2,q.room.n==='Courtyard'?H2:H,(q.z0+q.z1)/2);ceilG.add(m)}}
 
 /* --- stair --- */
 {const g=new THREE.Group(),n=17,tm=M('#8a6a4a',.6);for(let i=0;i<n;i++){const a=Math.PI/2+(i+.5)*Math.PI/n,rm=(SCm.ri+SCm.ro)/2,len=SCm.ro-SCm.ri,w=rm*Math.PI/n+.04;
@@ -516,7 +520,7 @@ let st=null;
 function lookState(i){const L=LOOKS[i],s={th:i,z:{},ac:L.ac,cb:L.cb,tp:L.tp,it:{}};for(const z of ZONES)s.z[z.k]=[...L.z[z.k]];
  for(const k of GROUPS){const it=ITEMS.find(t=>KEY(t)===k),o=L.it[k]||{};s.it[k]={s:o.s??it.s??0,c:o.c??(it.cs==='fabric'?L.fab:it.cs==='wood'?L.wood:it.cs==='pot'?L.pot:0)}}return s}
 const enc=s=>{const a=[s.th];for(const z of ZONES)a.push(...s.z[z.k]);a.push(s.ac,s.cb,s.tp);for(const k of GROUPS)a.push(s.it[k].s,s.it[k].c);return a.map(v=>v.toString(36)).join('')};
-function dec(str){try{const a=[...str].map(ch=>parseInt(ch,36));if(a.some(isNaN)||a.length!==1+ZONES.length*2+3+GROUPS.length*2)return null;let i=0;const s={th:Math.min(a[i++],LOOKS.length-1),z:{},it:{}};for(const z of ZONES)s.z[z.k]=[a[i++]%FLOORS.length,a[i++]%PAINTS.length];s.ac=a[i++]%ACCENTS.length;s.cb=a[i++]%CABS.length;s.tp=a[i++]%TOPS.length;for(const k of GROUPS){const it=ITEMS.find(t=>KEY(t)===k);s.it[k]={s:a[i++]%BUILD[it.k].st.length,c:it.cs?a[i++]%SETS[it.cs].length:(i++,0)}}return s}catch(e){return null}}
+function dec(str){try{const a=[...str].map(ch=>parseInt(ch,36));if(a.some(isNaN)||a.length>1+ZONES.length*2+3+GROUPS.length*2||a.length<1+ZONES.length*2+3)return null;let i=0;const s={th:Math.min(a[i++],LOOKS.length-1),z:{},it:{}},df=lookState(s.th);for(const z of ZONES)s.z[z.k]=[a[i++]%FLOORS.length,a[i++]%PAINTS.length];s.ac=a[i++]%ACCENTS.length;s.cb=a[i++]%CABS.length;s.tp=a[i++]%TOPS.length;for(const k of GROUPS){if(i>=a.length){s.it[k]=df.it[k];continue}const it=ITEMS.find(t=>KEY(t)===k);s.it[k]={s:a[i++]%BUILD[it.k].st.length,c:it.cs?a[i++]%SETS[it.cs].length:(i++,0)}}return s}catch(e){return null}}
 
 function applyFinishes(){const L=LOOKS[st.th];CT.fab=SETS.fabric[L.fab][1];CT.wood=SETS.wood[L.wood][1];CT.pot=SETS.pot[L.pot][1];
  for(const z of ZONES){const[f,p]=st.z[z.k],F=FLOORS[f],m=zm[z.k].floor;m.map=texOf(F,'f'+f);m.roughness=F.r;m.color.set('#fff');m.needsUpdate=true;zm[z.k].paint.color.set(z.np?'#ece6da':PAINTS[p][1])}
@@ -587,14 +591,14 @@ const labEl=$('labels');const LAB=ROOMS.map(r=>{const q=r.r[0],s=document.create
 let mode='orbit',yaw=0,pitch=0;const pos=new THREE.Vector3(),eye={y:1.6};
 function setMode(m){mode=m;document.body.classList.toggle('walk',m==='walk');for(const[id,v]of[['mOrbit','orbit'],['mWalk','walk'],['mTop','top']])$(id).setAttribute('aria-pressed',m===v);
  orbit.enabled=m!=='walk';cam.fov=m==='walk'?72:50;cam.updateProjectionMatrix();labEl.style.display=m==='walk'?'none':'';
- if(m==='walk'){WH=H;buildWalls();if(pos.lengthSq()===0){pos.set(X(660),0,Z(885));yaw=0}}
- else{WH=$('tWalls').getAttribute('aria-pressed')==='true'?H:1.2;buildWalls()}
+ if(m==='walk'){WH=99;buildWalls();if(pos.lengthSq()===0){pos.set(X(660),0,Z(885));yaw=0}}
+ else{WH=$('tWalls').getAttribute('aria-pressed')==='true'?99:1.2;buildWalls()}
  orbit.mouseButtons=m==='top'?{LEFT:THREE.MOUSE.PAN,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.ROTATE}:{LEFT:THREE.MOUSE.ROTATE,MIDDLE:THREE.MOUSE.DOLLY,RIGHT:THREE.MOUSE.PAN};
  if(m==='top'){orbit.target.set(0,0,0);cam.position.set(0,26,.01)}
  if(m==='orbit'&&cam.position.y>20){cam.position.set(9,13,14);orbit.target.set(0,0,0)}}
 $('mOrbit').onclick=()=>{if(mode==='walk'){cam.position.set(pos.x+6,9,pos.z+8);orbit.target.set(pos.x,0,pos.z)}setMode('orbit')};
 $('mWalk').onclick=()=>setMode('walk');$('mTop').onclick=()=>setMode('top');
-$('tWalls').onclick=e=>{const b=e.currentTarget,on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);if(mode!=='walk'){WH=on?H:1.2;buildWalls()}};
+$('tWalls').onclick=e=>{const b=e.currentTarget,on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);if(mode!=='walk'){WH=on?99:1.2;buildWalls()}};
 const keys={};addEventListener('keydown',e=>{if(/SELECT|TEXTAREA|INPUT/.test(e.target.tagName))return;keys[e.key.toLowerCase()]=true;if(mode==='walk'&&e.key.startsWith('Arrow'))e.preventDefault()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 for(const b of document.querySelectorAll('#pad button')){const k='pad'+b.dataset.k;b.onpointerdown=e=>{keys[k]=true;b.setPointerCapture(e.pointerId)};b.onpointerup=b.onpointercancel=()=>keys[k]=false}
 let drag=null;
