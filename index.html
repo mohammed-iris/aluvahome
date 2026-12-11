@@ -286,7 +286,7 @@ const FLOORS=[
  {n:'Patterned tile, sage and copper',d:pattern('#f3eee4','#8f9f78','#b87333','#5f6f55'),t:.8,r:.4},
  {n:'Patterned tile, charcoal and white',d:pattern('#f2f0ec','#3c3f42','#3c3f42','#9aa0a4'),t:.8,r:.4},
  {n:'Slate',d:stone('#4c5053',4,.18),t:2.4,r:.55},
- {n:'Laterite stone',d:laterite,t:1.2,r:.9},
+ {n:'Grey-beige anti-skid stone',d:stone('#b9b1a3',3,.08),t:1.8,r:.75}, /* was speckled laterite: Iris doesn't want it anywhere */
  {n:'Beige carpet',d:carpet('#cfc2ad'),t:1,r:1},
  {n:'Terracotta tiles',d:stone('#b5653f',4,.22),t:1.2,r:.6},
  {n:'Wide oak boards',d:planks('#a7825a'),t:3.2,r:.65},
@@ -333,21 +333,21 @@ const IDEAS=[
  {room:'Library',from:'library photo',what:'Charcoal walls, black floor-to-ceiling shelves, beige carpet, warm amber lamps, trailing plants, brass accents, vintage frames'}];
 const LOOKS=[
  {n:'Our brief',d:'Bright copper kitchen, moody library',
-  z:{living:[2,0],kitchen:[6,0],library:[11,6],bedroom:[1,1],bath:[8,0],outdoor:[10,0]},ac:3,cb:0,tp:0,fab:1,wood:1,pot:0,
+  z:{living:[2,0],kitchen:[6,0],library:[11,6],bedroom:[1,1],bath:[8,0],outdoor:[19,0]},ac:3,cb:0,tp:0,fab:1,wood:1,pot:0,
   it:{shelves:{c:6},stools:{c:2},readchair:{c:7},deskchair:{c:7},plantsL:{c:3},cushions:{s:1,c:5}}},
  {n:'Kerala contemporary',d:'Red oxide, teak and lime white',
-  z:{living:[4,1],kitchen:[3,1],library:[0,5],bedroom:[0,1],bath:[9,1],outdoor:[10,0]},ac:1,cb:1,tp:2,fab:0,wood:2,pot:0,it:{sofaS:{s:7},dchairs:{s:1},cushions:{s:3,c:5},rug2:{s:3}}},
+  z:{living:[4,1],kitchen:[3,1],library:[0,5],bedroom:[0,1],bath:[9,1],outdoor:[19,0]},ac:1,cb:1,tp:2,fab:0,wood:2,pot:0,it:{sofaS:{s:7},dchairs:{s:1},cushions:{s:3,c:5},rug2:{s:3}}},
  {n:'Warm minimal',d:'Terrazzo, oak and soft sage',
   z:{living:[5,3],kitchen:[5,0],library:[1,2],bedroom:[1,3],bath:[5,0],outdoor:[3,0]},ac:2,cb:4,tp:1,fab:1,wood:3,pot:1,it:{sofaS:{s:8},dchairs:{s:5},cushions:{s:0,c:2},rug2:{s:2},ctab2:{s:2}}},
  {n:'French Mediterranean',d:'Terracotta, whitewash and Provence blue',
-  z:{living:[12,9],kitchen:[12,9],library:[14,10],bedroom:[13,10],bath:[6,9],outdoor:[12,0]},ac:4,cb:6,tp:1,fab:10,wood:8,pot:0,
+  z:{living:[12,9],kitchen:[12,9],library:[14,10],bedroom:[13,10],bath:[6,9],outdoor:[19,0]},ac:4,cb:6,tp:1,fab:10,wood:8,pot:0,
   it:{sofaC:{s:4},sofaT:{s:3},arms:{s:2},ctab:{s:1},dining:{s:3,c:8},stools:{s:3},bed:{s:2,c:12},sofaS:{s:6,c:12},dchairs:{s:4,c:10},cushions:{s:2,c:10},rug2:{s:2},ctab2:{s:1},shelves:{c:7},readchair:{c:12},plantsC:{s:1}}},
  {n:'English countryside',d:'Oak boards, cream, heritage green and rose',
-  z:{living:[13,11],kitchen:[3,11],library:[13,12],bedroom:[13,11],bath:[8,11],outdoor:[10,0]},ac:3,cb:7,tp:3,fab:11,wood:0,pot:1,
+  z:{living:[13,11],kitchen:[3,11],library:[13,12],bedroom:[13,11],bath:[8,11],outdoor:[19,0]},ac:3,cb:7,tp:3,fab:11,wood:0,pot:1,
   it:{sofaC:{s:4},sofaT:{s:1},arms:{s:1},ctab:{s:0},dining:{s:4},stools:{s:5},bed:{s:0,c:2},sofaS:{s:5,c:7},dchairs:{s:2},cushions:{s:3,c:11},rug2:{s:4,c:0},shelves:{c:1},readchair:{c:7},plantsC:{s:1}}},
  /* idea:1 = built from Iris's own reference photos; shown in its own "Our ideas" section. Add new reference-driven changes here and to IDEAS below. */
  {n:'Our ideas',idea:1,d:'Everything from your reference photos',
-  z:{living:[2,0],kitchen:[6,0],library:[11,6],bedroom:[1,1],bath:[8,0],outdoor:[10,0]},ac:3,cb:9,tp:4,fab:1,wood:1,pot:0,
+  z:{living:[2,0],kitchen:[6,0],library:[11,6],bedroom:[1,1],bath:[8,0],outdoor:[19,0]},ac:3,cb:9,tp:4,fab:1,wood:1,pot:0,
   it:{shelves:{c:6},island:{s:1},stools:{s:3},readchair:{c:7},deskchair:{c:7},plantsL:{c:3},cushions:{s:1,c:2}}},
  /* palette looks from the palette research (viewer-looks.md, 11 Dec). Floors 15+: main tile, kitchen tiles 20-25. Library always dark. */
  {n:'English cottage',pal:1,def:1,d:'Limestone, sage shaker, oak and rose',ca:'#c9a29a',
@@ -522,7 +522,7 @@ function seg(ax,c,a,b,y0,y1,block,o,t=T){y1=Math.min(y1,WH);if(b-a<1e-3||y1-y0<1
  const m=new THREE.Mesh(g,mats);m.position.set(h?mid:c,(y0+y1)/2,h?c:mid);m.castShadow=m.receiveShadow=true;wallG.add(m);
  if(block)cols.push(h?{x0:a,x1:b,z0:c-t/2,z1:c+t/2}:{x0:c-t/2,x1:c+t/2,z0:a,z1:b});
  /* skirting on room faces of wall segments that reach the floor */
- if(y0<=WB+.01&&!o.noskirt)for(const sd of[-1,1]){const px=h?mid:c+sd*(t/2+.2),pz=h?c+sd*(t/2+.2):mid,r=roomAt(px,pz);if(!r||r.open||r.n==='Courtyard')continue;const sk=new THREE.Mesh(new THREE.BoxGeometry(h?L:.014,.09,h?.014:L),skirtMat);sk.position.set(h?mid:c+sd*(t/2+.007),r.lv+.045,h?c+sd*(t/2+.007):mid);wallG.add(sk)}}
+ if(y0<=WB+.01&&!o.noskirt)for(const sd of[-1,1]){const px=h?mid:c+sd*(t/2+.2),pz=h?c+sd*(t/2+.2):mid,r=roomAt(px,pz);if(!r||r.open||r.n==='Courtyard'||y1<r.lv+.12)continue; /* no skirting strip across door thresholds (Iris) */const sk=new THREE.Mesh(new THREE.BoxGeometry(h?L:.014,.09,h?.014:L),skirtMat);sk.position.set(h?mid:c+sd*(t/2+.007),r.lv+.045,h?c+sd*(t/2+.007):mid);wallG.add(sk)}}
 const skirtMat=M('#f6f3ee',.4);
 /* door: teak architraves on both faces and a leaf left ajar; window: teak jambs and a stone sill inside */
 function doorKit(ax,c,a,b,base,head){if(WH<H)return;const h=ax==='h',tk=frameW,leaf=M('#7a4a2a',.45);
