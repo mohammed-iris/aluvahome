@@ -212,7 +212,7 @@ const ROOMS=[
 ];
 /* floor levels: these rooms sit 45 cm below the foyer, library, patio and verandah */
 const LOW=-.45,SUNK=['Living room','Dining','Kitchen','Bedroom','Toilet','Utility','Powder room','Wash','Courtyard'];
-for(const r of ROOMS)r.lv=r.n==='Courtyard'?LOW-.3:r.n==='Powder room'?LOW-.1:SUNK.includes(r.n)?LOW:0; /* powder room 10 cm below the kitchen (kitchen layout drawing) */ /* courtyard is a further 30 cm below dining */
+for(const r of ROOMS)r.lv=r.n==='Courtyard'?LOW-.3:r.n==='Powder room'?LOW-.1:r.n==='Back landing'?LOW+.15:SUNK.includes(r.n)?LOW:0; /* powder room 10 cm below the kitchen (kitchen layout drawing) */ /* courtyard is a further 30 cm below dining */
 const WB=LOW-.35; /* wall bottoms */
 /* fish pond in the courtyard (px rect) */
 const POND=[768,764,979,893]; /* pond shrunk: the first 60 cm along the dining edge is the bay seat */
@@ -220,7 +220,6 @@ const POND=[768,764,979,893]; /* pond shrunk: the first 60 cm along the dining e
 const STEPS=[
  [592,690,698,721,-.15],[578,668,712,721,-.30],
  [948,618,979,710,-.15],[926,606,979,722,-.30],
- [1226,158,1310,181,-.15],[1226,135,1310,181,-.30], /* back landing: two steps down outward to the garden */
 ];
 /* curved stair: centre, inner/outer radius (px) */
 const SC={x:480,y:565,ri:83,ro:152};
@@ -447,6 +446,8 @@ let ground;{const cq=RECTS.find(q=>q.room.n==='Courtyard'),sh=new THREE.Shape([n
  const gm=new THREE.MeshStandardMaterial({map:texOf(LAWN,'lawn'),roughness:1,side:THREE.DoubleSide});ground=new THREE.Mesh(g,gm);ground.receiveShadow=true;scene.add(ground);
  /* 30 cm drop from the dining floor into the courtyard */
  const rk=B(scene,cq.x1-cq.x0,.3,.04,plinthMat,(cq.x0+cq.x1)/2,LOW-.3,Z(POND[1])+.02);rk.castShadow=false;
+ /* back landing: one 15 cm step above the garden (Iris) */
+ {const q=RECTS.find(q=>q.room.n==='Back landing');if(q)B(scene,q.x1-q.x0,.15,q.z1-q.z0,plinthMat,(q.x0+q.x1)/2,LOW-.001,(q.z0+q.z1)/2)}
  /* bay seat along the dining/courtyard edge, taken from the courtyard: cushion top level with the foyer and library floor (0) */
  {const x0=cq.x0,x1=cq.x1,z0=cq.z0,z1=Z(POND[1]),w=x1-x0,cx=(x0+x1)/2,teak=M('#8a5a36',.55),cush=M('#e9dcc4',.95),pil=[M('#9bab8a',.95),M('#d8b98a',.95),M('#c97f5c',.95)];
   B(scene,w,-.09-(LOW-.3),z1-z0,plinthMat,cx,LOW-.3,(z0+z1)/2);
