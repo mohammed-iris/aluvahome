@@ -197,7 +197,7 @@ const X=p=>(p-OX)/S, Z=p=>(p-OY)/S;
 const ROOMS=[
  {n:'Living room',r:[[486,406,760,721]],z:'living',v:[705,702,.78]},
  {n:'Dining',r:[[693,492,979,721]],z:'living',v:[720,700,-.8]},
- {n:'Kitchen',r:[[760,127,1153,397],[760,397,979,492]],z:'kitchen',v:[830,470,-.55]},
+ {n:'Kitchen',r:[[760,127,1153,397],[760,397,979,492],[990,118,1153,127]],z:'kitchen',v:[830,470,-.55]},
  {n:'Bedroom',r:[[486,127,760,406]],z:'bedroom',v:[520,385,-.9]},
  {n:'Toilet',r:[[339,127,486,296]],z:'bath',v:[468,282,.8]},
  {n:'Utility',r:[[1153,258,1300,397]],z:'kitchen',v:[1172,300,-2.3]},
@@ -208,10 +208,11 @@ const ROOMS=[
  {n:'Foyer',r:[[595,721,768,907]],z:'living',v:[660,885,0]},
  {n:'Verandah',r:[[478,721,595,914]],z:'outdoor',v:[505,830,-1.57],open:1},
  {n:'Courtyard',r:[[768,721,979,893]],z:'pond',v:[873,705,3.14],open:1},
+ {n:'Store',r:[[1153,181,1310,258]],z:'kitchen',v:[1172,245,-2.3]}, /* utility store from the kitchen layout drawing, same level as the kitchen */
 ];
 /* floor levels: these rooms sit 45 cm below the foyer, library, patio and verandah */
-const LOW=-.45,SUNK=['Living room','Dining','Kitchen','Bedroom','Toilet','Utility','Powder room','Wash','Courtyard'];
-for(const r of ROOMS)r.lv=r.n==='Courtyard'?LOW-.3:SUNK.includes(r.n)?LOW:0; /* courtyard is a further 30 cm below dining */
+const LOW=-.45,SUNK=['Living room','Dining','Kitchen','Bedroom','Toilet','Utility','Powder room','Wash','Courtyard','Store'];
+for(const r of ROOMS)r.lv=r.n==='Courtyard'?LOW-.3:r.n==='Powder room'?LOW-.1:SUNK.includes(r.n)?LOW:0; /* powder room 10 cm below the kitchen (kitchen layout drawing) */ /* courtyard is a further 30 cm below dining */
 const WB=LOW-.35; /* wall bottoms */
 /* fish pond in the courtyard (px rect) */
 const POND=[768,721,979,893]; /* the whole courtyard is the pond */
@@ -226,12 +227,15 @@ const SC={x:480,y:565,ri:83,ro:152};
 /* walls: [axis, line px, from, to, openings, opts]. axis h = runs along x at y=line; v = runs along y at x=line.
    opening types: d door, w window, s sliding glass door, o open passage */
 const WALLS=[
- ['h',127,339,1153,[{t:'w',a:425,b:467,sill:1.6},{t:'w',a:546,b:717},{t:'w',a:802,b:975,sill:1.05}]],
+ ['h',127,339,990,[{t:'w',a:425,b:467,sill:1.6},{t:'w',a:546,b:717},{t:'w',a:802,b:975,sill:1.05}]],
+ /* kitchen hob recess, 135 mm deeper, with an exhaust vent at 2.7 m (kitchen layout drawing) */
+ ['v',990,118,127],['h',118,990,1153,[{t:'w',a:1035,b:1086,sill:2.55,head:2.85}]],
  ['h',296,339,486],
  ['h',406,486,760,[{t:'d',a:690,b:750}]],
  ['h',492,688,979,[{t:'o',a:815,b:975}]],
  ['h',397,979,1300],
- ['h',258,1153,1300,[{t:'d',a:1232,b:1290}]],
+ ['h',258,1153,1310,[{t:'d',a:1232,b:1290}]],
+ ['h',181,1153,1310],['v',1310,181,258],
  ['h',490,979,1108,[{t:'d',a:995,b:1040}]],
  ['h',620,979,1300,[{t:'s',a:1117,b:1262}]],
  ['h',721,486,768,[{t:'o',a:602,b:688}]],
@@ -244,7 +248,7 @@ const WALLS=[
  ['v',339,127,296],
  ['v',486,127,406,[{t:'d',a:220,b:285},{t:'w',a:315,b:395}]],
  ['v',760,127,492],
- ['v',1153,127,397,[{t:'d',a:265,b:330}]],
+ ['v',1153,118,331,[{t:'o',a:267,b:331}]],['v',1153,331,397,[],{h:LOW+1.2}], /* open 900 to the utility, then a 1.2 m half wall */
  ['v',1300,258,397,[{t:'w',a:270,b:350}]],
  ['v',979,397,500],
  ['v',1108,397,620,[{t:'w',a:505,b:548,sill:1.2}]],
@@ -345,8 +349,8 @@ const ITEMS=[
  {id:'rug',n:'Rug',k:'rug',x:535,y:585,cs:'fabric'},
  {id:'tv',n:'TV and console',k:'tv',x:670,y:606,r:-90,cs:'wood'},
  {id:'dining',n:'Dining set',k:'dining',x:826,y:612,cs:'wood'},
- {id:'island',n:'Breakfast island',k:'island',x:969,y:286,cs:null},
- {id:'stools',n:'Bar stools',k:'stools',x:965,y:340,cs:'fabric'},
+ {id:'island',n:'Breakfast table',k:'island',x:966,y:287,cs:null},
+ {id:'stools',n:'Bar stools',k:'stools',x:966,y:323,r:180,cs:'fabric'},
  {id:'bed',n:'Bed',k:'bed',x:680,y:248,r:-90,cs:'fabric'},
  {id:'ward',n:'Wardrobe',k:'ward',x:516,y:176,r:90,w:1.08,cs:'wood'},
  {id:'dress',n:'Dressing table',k:'dress',x:548,y:382,r:180,cs:'wood'},
@@ -541,24 +545,32 @@ function shaker(g,ax,f,n,a,b,y0,y1,dw=.5,pull='h'){const L=b-a,k=Math.max(1,Math
  for(let i=0;i<k;i++){const c=a+w*(i+.5);put(c,y0+.01,w-.03,r,cabMat,t);put(c,y1-r-.01,w-.03,r,cabMat,t);put(c-w/2+r/2+.015,y0+.01,r,hh-.02,cabMat,t);put(c+w/2-r/2-.015,y0+.01,r,hh-.02,cabMat,t);
   if(pull==='h')put(c,y1-.09,.16,.014,pullMat,.05);else if(pull==='v')put(c+(i%2?-1:1)*(w/2-.08),y0+.06,.014,.14,pullMat,.05);else put(c,(y0+y1)/2,.03,.03,pullMat,.05)}}
 function run(x0,y0,x1,y1,h=.9){const w=X(x1)-X(x0),d=Z(y1)-Z(y0),cx=(X(x0)+X(x1))/2,cz=(Z(y0)+Z(y1))/2;B(fixG,w,.1,d,black,cx,0,cz);B(fixG,w-.02,h-.14,d-.02,cabMat,cx,.1,cz);B(fixG,w+.02,.04,d+.03,topMat,cx,h-.04,cz)}
-run(768,136,813,410);run(813,136,1075,180);run(1162,345,1292,389);
-/* shaker fronts: drawer row over door row on every base run, tall pantry doors */
-for(const[ax,f,n,a,b]of[['x',X(813),1,Z(136)+.6,Z(410)],['z',Z(180),1,X(813)+.6,X(1075)],['z',Z(345),-1,X(1162),X(1292)]]){shaker(fixG,ax,f,n,a,b,.12,.66,.5,'v');shaker(fixG,ax,f,n,a,b,.68,.84,.5,'h')}
-shaker(fixG,'x',X(813),1,Z(410),Z(487),.05,2.2,.4,'v');
+/* kitchen from Iris's detailed kitchen layout drawing (mm). KX/KY turn the drawing's pixel coordinates into plan coordinates */
+const KX=x=>768+(x-95)*.3394,KY=y=>135+(y-127)*.3394;
+run(KX(95),KY(127),KX(748),KY(252));run(KX(748),KY(100),KX(1198),KY(252));run(KX(95),KY(252),KX(220),KY(740));run(1162,345,1292,389);
+/* shaker fronts on the base runs (skipping the dishwasher) */
+for(const[ax,f,n,a,b]of[['z',Z(KY(252)),1,X(KX(220)),X(KX(540))],['z',Z(KY(252)),1,X(KX(665)),X(KX(1198))],['x',X(KX(220)),1,Z(KY(252)),Z(KY(740))],['z',Z(345),-1,X(1162),X(1292)]]){shaker(fixG,ax,f,n,a,b,.12,.66,.5,'v');shaker(fixG,ax,f,n,a,b,.68,.84,.5,'h')}
+/* left wall: fridge, oven tower, tall unit */
+{const x0=X(KX(95)),x1=X(KX(220)),cx=(x0+x1)/2,d=x1-x0,zf=[KY(740),KY(910),KY(1036),KY(1161)].map(Z);
+ B(fixG,d,2.0,zf[1]-zf[0]-.02,steel,cx,0,(zf[0]+zf[1])/2);B(fixG,.02,.5,.02,steel,x1+.03,1.1,(zf[0]+zf[1])/2+.2);B(fixG,.02,.7,.02,steel,x1+.03,.2,(zf[0]+zf[1])/2+.2);
+ for(const[za,zb]of[[zf[1],zf[2]],[zf[2],zf[3]]])B(fixG,d,2.2,zb-za-.01,cabMat,cx,0,(za+zb)/2);
+ B(fixG,.02,.58,zf[2]-zf[1]-.08,black,x1+.005,.86,(zf[1]+zf[2])/2);B(fixG,.03,.02,zf[2]-zf[1]-.16,steel,x1+.03,1.38,(zf[1]+zf[2])/2);
+ shaker(fixG,'x',x1,1,zf[1],zf[2],.05,.82,.6,'h');shaker(fixG,'x',x1,1,zf[1],zf[2],1.5,2.2,.6,'v');shaker(fixG,'x',x1,1,zf[2],zf[3],.05,2.2,.6,'v');
+ B(fixG,d+.02,.08,zf[3]-zf[0],cabMat,cx,2.2,(zf[0]+zf[3])/2)}
+/* roller-shutter appliance garage in the corner, sink, dishwasher, hob */
+{const x0=X(KX(95)),x1=X(KX(190)),z0=Z(KY(127)),z1=Z(KY(252));B(fixG,x1-x0,.55,z1-z0-.08,cabMat,(x0+x1)/2,.92,(z0+z1)/2-.04);for(let i=0;i<9;i++)B(fixG,x1-x0-.06,.045,.012,M('#cfcac2',.5),(x0+x1)/2,.95+i*.055,z1-.08)}
+for(const[x,y]of[[KX(446),KY(195)],[1230,366]]){B(fixG,.75,.015,.42,steel,X(x),.895,Z(y));const tp=C(fixG,.015,.015,.3,copper,X(x),.9,Z(y)-.25);B(fixG,.02,.02,.18,copper,X(x),1.18,Z(y)-.17)}
+B(fixG,.6,.72,.01,steel,X(KX(602)),.12,Z(KY(252))+.005);
+B(fixG,.75,.012,.52,black,X(KX(957)),.9,Z(KY(190)));for(const a of[-1,1])for(const b of[-1,1])C(fixG,.07,.07,.02,M('#2a2a2a',.5,.5),X(KX(957))+a*.19,.912,Z(KY(190))+b*.13,16);
 /* marble-look backsplash (uses the counter material) */
-B(fixG,.02,.62,Z(410)-Z(136),topMat,X(768)+.13,.9,(Z(136)+Z(410))/2);B(fixG,X(975)-X(813),.15,.02,topMat,(X(813)+X(975))/2,.9,Z(136)+.13);B(fixG,X(1075)-X(975),.62,.02,topMat,(X(975)+X(1075))/2,.9,Z(136)+.13);
-B(fixG,X(813)-X(768),2.25,Z(487)-Z(410),cabMat,(X(768)+X(813))/2,0,(Z(410)+Z(487))/2);
-B(fixG,.6,.6,.04,black,(X(768)+X(813))/2+.31,.25,Z(440)).rotation.y=Math.PI/2;
-B(fixG,.55,.012,.6,black,X(791),.9,Z(297));
-for(const[x,y]of[[942,158],[1230,366]]){B(fixG,.75,.015,.42,steel,X(x),.895,Z(y));const tp=C(fixG,.015,.015,.3,copper,X(x),.9,Z(y)-.25);B(fixG,.02,.02,.18,copper,X(x),1.18,Z(y)-.17)}
-B(fixG,.6,.72,.01,steel,X(1015),.12,Z(180)+.005);
-B(fixG,.82,1.85,.66,steel,X(1112),0,Z(162));
-/* copper chimney hood and hanging pans above the hob */
-{const hx=X(768)+.3,hz=Z(297);const h1=new THREE.Mesh(new THREE.CylinderGeometry(.18,.55,.45,4,1),copper);h1.rotation.y=Math.PI/4;h1.position.set(hx,1.85,hz);h1.scale.set(.85,1,1.25);h1.castShadow=true;fixG.add(h1);B(fixG,.28,H-LOW-2.07,.34,copper,hx-.06,2.07,hz);
- const rz0=Z(190),rz1=Z(255),rx=X(768)+.08;const rail=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,rz1-rz0,8),copper);rail.rotation.x=Math.PI/2;rail.position.set(rx,1.62,(rz0+rz1)/2);fixG.add(rail);
- [.2,.15,.12,.17].forEach((r,i)=>{const z=rz0+.12+i*.22;B(fixG,.015,.12,.015,copper,rx+.02,1.48,z);const p=new THREE.Mesh(new THREE.CylinderGeometry(r,r*.85,.06,20),copper);p.rotation.z=Math.PI/2;p.position.set(rx+.05,1.48-r-.02,z);p.castShadow=true;fixG.add(p)});
- /* upper cabinets along the top run, skipping the window */
- B(plainG,X(1075)-X(975),.75,.35,cabMat,(X(975)+X(1075))/2,1.55,Z(136)+.175);shaker(plainG,'z',Z(136)+.35,1,X(975),X(1075),1.55,2.3,.5,'v')}
+B(fixG,X(KX(695))-X(KX(190)),.15,.02,topMat,(X(KX(190))+X(KX(695)))/2,.9,Z(KY(127))+.01);B(fixG,X(KX(1198))-X(KX(748)),.62,.02,topMat,(X(KX(748))+X(KX(1198)))/2,.9,Z(KY(100))+.01);B(fixG,.02,.62,Z(KY(740))-Z(KY(127)),topMat,X(KX(95))+.01,.9,(Z(KY(127))+Z(KY(740)))/2);
+/* copper chimney hood over the hob, ducted to the exhaust at 2.7 m; copper pans on a rail over the left counter */
+{const hx=X(KX(957)),hz=Z(KY(100))+.3;const h1=new THREE.Mesh(new THREE.CylinderGeometry(.18,.55,.45,4,1),copper);h1.rotation.y=Math.PI/4;h1.position.set(hx,1.85,hz);h1.scale.set(1.25,1,.85);h1.castShadow=true;fixG.add(h1);B(fixG,.34,2.75-2.07,.28,copper,hx,2.07,hz-.06);
+ const rz0=Z(KY(330)),rz1=Z(KY(560)),rx=X(KX(95))+.08;const rail=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,rz1-rz0,8),copper);rail.rotation.x=Math.PI/2;rail.position.set(rx,1.62,(rz0+rz1)/2);fixG.add(rail);
+ [.2,.15,.12,.17].forEach((r,i)=>{const z=rz0+.12+i*.24;B(fixG,.015,.12,.015,copper,rx+.02,1.48,z);const p=new THREE.Mesh(new THREE.CylinderGeometry(r,r*.85,.06,20),copper);p.rotation.z=Math.PI/2;p.position.set(rx+.05,1.48-r-.02,z);p.castShadow=true;fixG.add(p)});
+ /* plain upper cabinets either side of the hood and over the left counter (other looks) */
+ for(const[a,b]of[[KX(748),KX(882)],[KX(1032),KX(1198)]]){B(plainG,X(b)-X(a),.75,.35,cabMat,(X(a)+X(b))/2,1.55,Z(KY(100))+.175);shaker(plainG,'z',Z(KY(100))+.35,1,X(a),X(b),1.55,2.3,.5,'v')}
+ B(plainG,.35,.75,Z(KY(740))-Z(KY(600)),cabMat,X(KX(95))+.175,1.55,(Z(KY(600))+Z(KY(740)))/2);shaker(plainG,'x',X(KX(95))+.35,1,Z(KY(600)),Z(KY(740)),1.55,2.3,.5,'v')}
 /* glass-front upper cabinets with brass mullions and crockery (reference photos) */
 function glassUpper(ax,f,n,a,b,y0=1.5,y1=2.3,dp=.34){const g=ideaG,L=b-a,c=(a+b)/2,hh=y1-y0;
  const box=(al,y,wa,h,d,off,m)=>{const px=ax==='x'?f+n*off:al,pz=ax==='x'?al:f+n*off;B(g,ax==='x'?d:wa,h,ax==='x'?wa:d,m,px,y,pz)};
@@ -570,15 +582,15 @@ function glassUpper(ax,f,n,a,b,y0=1.5,y1=2.3,dp=.34){const g=ideaG,L=b-a,c=(a+b)
   for(const e of[-1,1])box(dc+e*(w/2-.025),y0,.04,hh,.03,dp,cabMat);box(dc,y0,w,.05,.03,dp,cabMat);box(dc,y1-.06,w,.05,.03,dp,cabMat);
   box(dc,y0,.012,hh,.014,dp+.01,pullMat);for(let r=1;r<4;r++)box(dc,y0+hh*r/4,w-.06,.012,.014,dp+.01,pullMat);
   box(dc+(i%2?-1:1)*(w/2-.07),y0+.08,.014,.12,.02,dp+.035,pullMat)}}
-glassUpper('z',Z(136)+.115,1,X(975),X(1075));glassUpper('x',X(768)+.115,1,Z(138),Z(188));glassUpper('x',X(768)+.115,1,Z(322),Z(408));
+glassUpper('z',Z(KY(100)),1,X(KX(748)),X(KX(882)));glassUpper('z',Z(KY(100)),1,X(KX(1032)),X(KX(1198)));glassUpper('x',X(KX(95)),1,Z(KY(600)),Z(KY(740)));
 /* copper pendants over the island */
-const pend=[];{for(const dx of[-.65,0,.65]){const x=X(969)+dx,z=Z(286);C(fixG,.004,.004,H-LOW-2.05,black,x,2.05,z,4);const bulb=new THREE.MeshStandardMaterial({color:'#ffd9a0',emissive:'#ffc070',emissiveIntensity:2});const sh=new THREE.Mesh(new THREE.SphereGeometry(.17,20,10,0,Math.PI*2,0,Math.PI/2),copper);sh.position.set(x,1.9,z);plainG.add(sh);E(plainG,.05,.05,.05,bulb,x,1.9,z);
+const pend=[];{for(const dx of[-.65,0,.65]){const x=X(KX(680))+dx,z=Z(KY(576));C(fixG,.004,.004,H-LOW-2.05,black,x,2.05,z,4);const bulb=new THREE.MeshStandardMaterial({color:'#ffd9a0',emissive:'#ffc070',emissiveIntensity:2});const sh=new THREE.Mesh(new THREE.SphereGeometry(.17,20,10,0,Math.PI*2,0,Math.PI/2),copper);sh.position.set(x,1.9,z);plainG.add(sh);E(plainG,.05,.05,.05,bulb,x,1.9,z);
   /* lantern: brass cage, glass sides, pyramid cap */
   const L=new THREE.Group();for(const a of[-1,1])for(const b of[-1,1])B(L,.016,.36,.016,brass,a*.12,0,b*.12);B(L,.27,.02,.27,brass,0,0,0);B(L,.27,.02,.27,brass,0,.34,0);
   for(const[a,b,rot]of[[0,.125,0],[0,-.125,0],[.125,0,1],[-.125,0,1]]){const gp=new THREE.Mesh(new THREE.PlaneGeometry(.24,.32),glassMat);gp.position.set(a,.18,b);if(rot)gp.rotation.y=Math.PI/2;L.add(gp)}
   const cap=new THREE.Mesh(new THREE.ConeGeometry(.2,.14,4),brass);cap.rotation.y=Math.PI/4;cap.position.y=.43;L.add(cap);C(L,.02,.02,.06,brass,0,.48,0);E(L,.035,.05,.035,bulb,0,.17,0);
   L.position.set(x,1.55,z);ideaG.add(L)}
- const pl=new THREE.PointLight('#ffcf94',4,6,1.6);pl.position.set(X(969),1.75+LOW,Z(286));scene.add(pl);pend.push(pl)}
+ const pl=new THREE.PointLight('#ffcf94',4,6,1.6);pl.position.set(X(KX(680)),1.75+LOW,Z(KY(576)));scene.add(pl);pend.push(pl)}
 /* bathrooms */
 function wc(x,y,r){const g=new THREE.Group();const b=C(g,.17,.2,.4,white,0,0,.05);b.scale.z=1.35;B(g,.4,.38,.16,white,0,.35,-.24);g.position.set(X(x),0,Z(y));g.rotation.y=r*Math.PI/180;fixG.add(g)}
 function vanity(x,y,r,w){const g=new THREE.Group();B(g,w,.55,.48,cabMat,0,.25,0);B(g,w+.02,.04,.5,topMat,0,.8,0);const bs=C(g,.17,.15,.1,white,0,.84,.02,24);bs.scale.z=.75;B(g,w*.8,.7,.02,new THREE.MeshStandardMaterial({color:'#dfe7ea',roughness:.05,metalness:.9}),0,1.15,-.24);g.position.set(X(x),0,Z(y));g.rotation.y=r*Math.PI/180;fixG.add(g)}
@@ -628,9 +640,9 @@ const BUILD={
  dining:{st:['Wood top','Marble top','Glass top'],f:(it,st,c)=>{const g=new THREE.Group(),W=M(c,.5);legs(g,1.9,.9,.72,W,.1,.04);
   B(g,2.05,.05,1.0,st==='Marble top'?M('#f1ede6',.18):st==='Glass top'?glassMat:W,0,.72,0);
   for(const x of[-.65,0,.65])for(const s of[-1,1]){const ch=chair(CT.fab);ch.position.set(x,0,s*.75);ch.rotation.y=s<0?0:Math.PI;g.add(ch)}return g}},
- island:{st:['Stone top','Wood top','Waterfall'],f:(it,st)=>{const g=new THREE.Group();B(g,2.2,.1,.8,black,0,0,0);B(g,2.25,.76,.86,cabMat,0,.1,0);
-  const tm=st==='Wood top'?MW('#a8794a'):topMat;B(g,2.35,.05,.98,tm,0,.86,0);if(st==='Waterfall')for(const s of[-1,1])B(g,.05,.9,.98,tm,s*1.17,0,0);return g}},
- stools:{st:['Upholstered','Wood','Copper','Rattan'],f:(it,st,c)=>{const g=new THREE.Group();for(const x of[-.78,-.26,.26,.78]){const s=new THREE.Group();
+ island:{st:['Stone top','Wood top','Waterfall'],f:(it,st)=>{const g=new THREE.Group();B(g,1.85,.1,.75,black,0,0,0);B(g,1.9,.76,.8,cabMat,0,.1,0);
+  const tm=st==='Wood top'?MW('#a8794a'):topMat;B(g,2.0,.05,.9,tm,0,.86,0);if(st==='Waterfall')for(const s of[-1,1])B(g,.05,.9,.9,tm,s*.98,0,0);return g}},
+ stools:{st:['Upholstered','Wood','Copper','Rattan'],f:(it,st,c)=>{const g=new THREE.Group();for(const x of[-.6,0,.6]){const s=new THREE.Group();
   if(st==='Rattan'){const W=MW('#6e4a2c'),rt=new THREE.MeshStandardMaterial({color:'#c29a62',map:WEAVE,roughness:.85});legs(s,.38,.38,.64,W,.03,.018);for(const y of[.25])for(const e of[-1,1]){B(s,.36,.02,.02,W,0,y,e*.16);B(s,.02,.02,.36,W,e*.16,y,0)}B(s,.42,.05,.42,rt,0,.64,0);B(s,.4,.22,.03,rt,0,.78,-.2);for(const e of[-1,1])B(s,.03,.3,.03,W,e*.2,.66,-.2);s.position.x=x;g.add(s);continue}
   if(st==='Wood'){legs(s,.34,.34,.66,M(CT.wood,.6),.03,.016);B(s,.38,.04,.38,M(CT.wood,.6),0,.66,0)}else{const mt=st==='Copper'?copper:M('#2a2a2a',.4,.6);C(s,.18,.2,.02,mt);C(s,.02,.02,.64,mt);C(s,.19,.19,.04,mt,0,.64,0);if(st==='Upholstered')C(s,.19,.19,.07,M(c,.9),0,.68,0);else C(s,.17,.17,.03,M(c,.9),0,.68,0)}
   s.position.x=x;g.add(s)}return g}},
