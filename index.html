@@ -77,6 +77,7 @@ body.walk #hint{display:block}
 #photo{position:fixed;left:50%;top:14px;transform:translateX(-50%);display:none;gap:8px;align-items:center;padding:8px 8px 8px 16px;z-index:6;max-width:calc(100vw - 28px);flex-wrap:wrap}
 body.photo #photo{display:flex}body.photo #bar,body.photo #panel,body.photo header,body.photo #pad,body.photo #hint,body.photo #labels{display:none!important}
 #photo .meter{width:120px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}#photo .meter i{display:block;height:100%;width:0;background:var(--acc)}
+#ideas .refs{margin:6px 0 0;padding-left:18px;font-size:12px;color:var(--mute);display:grid;gap:6px}#ideas .refs b{color:var(--ink)}
 #pmsg{font-size:13px;font-weight:600;min-width:150px}
 #sug{position:fixed;inset:0;display:none;place-items:center;z-index:7;background:rgba(0,0,0,.35);padding:12px}
 #sug.on{display:grid}#sug .card{width:min(460px,100%);padding:16px 18px;display:grid;gap:10px}
@@ -97,6 +98,7 @@ body.photo #photo{display:flex}body.photo #bar,body.photo #panel,body.photo head
 <div id="hint" class="card">Drag to look · W A S D or arrows to move · double-click to jump</div>
 <aside id="panel" class="card" aria-label="Design panel">
  <div id="sel" hidden></div>
+ <div class="sec"><h2>Our ideas</h2><div class="looks" id="ideas"></div></div>
  <div class="sec"><h2>Look</h2><div class="looks" id="looks"></div></div>
  <div class="sec"><h2>Rooms and finishes</h2><div id="zones"></div>
  <p class="note">Traced from the architect's ground floor furniture layout (drawing W-1.01). Ceiling height of 3.0 m, 230 mm walls and window heights are assumptions; check them against site measurements.</p></div>
@@ -243,8 +245,8 @@ const PAINTS=[['Warm white','#f5f0e8'],['Lime white','#ece8de'],['Warm grey','#d
 const slats=(g,N,R)=>{const n=18,w=N/n;g.fillStyle='#2a1d14';g.fillRect(0,0,N,N);for(let i=0;i<n;i++){g.fillStyle=hex2('#8a5a34',.85+R()*.25);g.fillRect(i*w+3,0,w-6,N)}};
 const clad=(g,N,R)=>{g.fillStyle='#4a453f';g.fillRect(0,0,N,N);let y=0;while(y<N){const h=6+R()*9;let x=-R()*80;while(x<N){const w=50+R()*110;g.fillStyle=hex2(['#a89e91','#8f877c','#bdb3a5','#9a8f80','#c9c0b2'][R()*5|0],.85+R()*.22);g.fillRect(x+1,y+1,w-1.5,h-1.5);x+=w}y+=h}}; /* stacked ledgestone, as in the renders */
 const ACCENTS=[{n:'Same as walls'},{n:'Teak slats',d:slats},{n:'Stone cladding',d:clad},{n:'Sage green',c:'#a3b18a'},{n:'Terracotta',c:'#b8643f'},{n:'Charcoal',c:'#3d3b39'}];
-const CABS=[['Walnut','#7a5235'],['Teak','#8a5a34'],['Light oak','#b48a5c'],['Sage','#9aa68a'],['Off-white','#ebe6dc'],['Charcoal','#3b3a38'],['Provence blue','#8aa2b4'],['Heritage green','#6b7a58'],['Cream','#e9dfc6']];
-const TOPS=[['Light quartz','#edeae4',.25],['White marble','#f6f4f0',.15],['Black granite','#1f1f1f',.2],['Teak block','#9a6a3e',.6]];
+const CABS=[['Walnut','#7a5235'],['Teak','#8a5a34'],['Light oak','#b48a5c'],['Sage','#9aa68a'],['Off-white','#ebe6dc'],['Charcoal','#3b3a38'],['Provence blue','#8aa2b4'],['Heritage green','#6b7a58'],['Cream','#e9dfc6'],['Sage shaker','#87977f'],['Olive green','#6a7559']];
+const TOPS=[['Light quartz','#edeae4',.25],['White marble','#f6f4f0',.15],['Black granite','#1f1f1f',.2],['Teak block','#9a6a3e',.6],['Marble-look quartz','#ffffff',.2,1]];
 const SETS={
  fabric:[['Ivory','#e8e1d2'],['Sand','#c8b08c'],['Sage','#a3b18a'],['Olive','#6e7248'],['Teal','#2e5e63'],['Terracotta','#b45632'],['Mustard','#c8952c'],['Bottle green','#2f4a3a'],['Indigo','#36425f'],['Charcoal','#3a3937'],['French blue','#7f9bb3'],['Dusty rose','#c79a90'],['Linen','#ddd2bd']],
  wood:[['Teak','#8a5a34'],['Walnut','#7a5235'],['Rosewood','#4b2b22'],['Oak','#c29b6c'],['Cane','#cdb27c'],['White','#ece8e0'],['Black','#1f1e1d'],['Limed oak','#cbb99a'],['Distressed white','#e4ddd0']],
@@ -259,6 +261,10 @@ const ZONES=[
  {k:'outdoor',n:'Verandah and patio',np:1},
 ];
 /* Looks: whole-house presets. Add one here for each Figma style concept. */
+/* reference photos the 'Our ideas' look is built from */
+const IDEAS=[
+ {room:'Kitchen',from:'3 photos and a Pinterest pin, 11 Dec',what:'Sage shaker cabinets with brass pulls, glass-front uppers with brass mullions, marble-look quartz counter and backsplash, butcher-block island, rattan stools, brass lantern pendants, copper pans on a rail, green glass-front dresser in the dining room'},
+ {room:'Library',from:'library photo',what:'Charcoal walls, black floor-to-ceiling shelves, beige carpet, warm amber lamps, trailing plants, brass accents, vintage frames'}];
 const LOOKS=[
  {n:'Our brief',d:'Bright copper kitchen, moody library',
   z:{living:[2,0],kitchen:[6,0],library:[11,6],bedroom:[1,1],bath:[8,0],outdoor:[10,0]},ac:3,cb:0,tp:0,fab:1,wood:1,pot:0,
@@ -273,6 +279,10 @@ const LOOKS=[
  {n:'English countryside',d:'Oak boards, cream, heritage green and rose',
   z:{living:[13,11],kitchen:[3,11],library:[13,12],bedroom:[13,11],bath:[8,11],outdoor:[10,0]},ac:3,cb:7,tp:3,fab:11,wood:0,pot:1,
   it:{sofaC:{s:4},sofaT:{s:1},arms:{s:1},ctab:{s:0},dining:{s:0},stools:{s:1},bed:{s:0,c:2},shelves:{c:1},readchair:{c:7},plantsC:{s:1}}},
+ /* idea:1 = built from Iris's own reference photos; shown in its own "Our ideas" section. Add new reference-driven changes here and to IDEAS below. */
+ {n:'Our ideas',idea:1,d:'Everything from your reference photos',
+  z:{living:[2,0],kitchen:[6,0],library:[11,6],bedroom:[1,1],bath:[8,0],outdoor:[10,0]},ac:3,cb:9,tp:4,fab:1,wood:1,pot:0,
+  it:{shelves:{c:6},island:{s:1},stools:{s:3},readchair:{c:7},deskchair:{c:7},plantsL:{c:3}}}
 ];
 
 /* ================= FURNITURE ================= */
@@ -313,6 +323,7 @@ const ITEMS=[
  ...[612,656,700,744].map((x,i)=>({id:'pF'+i,g:'plantsF',n:'Front planters',k:'plant',x,y:935,cs:'pot',s:2})),
  /* new items go at the end so older share links still open */
  {id:'tree',hide:1,n:'Courtyard tree',k:'plant',x:948,y:875,cs:'pot',s:1,sc:2.4},
+ {id:'hutch',idea:1,n:'Green glass-front dresser',k:'hutch',x:706,y:548,r:90,cs:null},
 ];
 
 /* ================= SCENE ================= */
@@ -349,6 +360,7 @@ zm.pond={floor:new THREE.MeshStandardMaterial({map:texOf(PEBBLE,'pebble'),roughn
 const extMat=M('#e9e5df',.95), accMat=M('#a3b18a',.9);extMat.map=PLASTER;for(const k in zm)if(zm[k].paint)zm[k].paint.map=PLASTER;
 const cabMat=M('#7a5235',.45), topMat=M('#edeae4',.18);cabMat.map=GRAIN;topMat.map=gtex((g,N,R)=>{g.fillStyle='#fbfbfb';g.fillRect(0,0,N,N);for(let i=0;i<9000;i++){const v=R()<.5?150+R()*60|0:255;g.fillStyle=`rgba(${v},${v},${v},${.25+R()*.4})`;g.fillRect(R()*N,R()*N,1.5,1.5)}});
 const glassMat=new THREE.MeshPhysicalMaterial({color:'#d7ebf2',transparent:true,opacity:.22,roughness:.05,depthWrite:false});
+const pullMat=M('#d9b56c',.28,1),SPECK=topMat.map,MARBLE=gtex((g,N,R)=>{g.fillStyle='#f4f3f1';g.fillRect(0,0,N,N);for(let k=0;k<14;k++){let x=R()*N,y=R()*N,a=R()*6.3;g.strokeStyle=`rgba(${120+R()*40|0},${120+R()*40|0},${125+R()*40|0},${.18+R()*.3})`;g.lineWidth=.6+R()*2.2;g.beginPath();g.moveTo(x,y);for(let i=0;i<60;i++){a+=(R()-.5)*.7;x+=Math.cos(a)*9;y+=Math.sin(a)*9;g.lineTo(x,y)}g.stroke()}for(let i=0;i<4000;i++){g.fillStyle=`rgba(200,200,205,${R()*.2})`;g.fillRect(R()*N,R()*N,2,2)}});
 const frameMat=M('#3a3836',.5,.3), copper=M('#b87333',.32,1), brass=M('#b08d4a',.35,1), steel=M('#c9ccce',.3,.8), white=M('#f4f2ee',.3), black=M('#1c1c1c',.3);
 cabMat.userData.zone='kitchen';topMat.userData.zone='kitchen';
 
@@ -472,8 +484,20 @@ const ceilG=new THREE.Group();scene.add(ceilG);
 
 /* --- kitchen and bath fixtures (fixed; finishes from cabinet/top materials) --- */
 const fixG=new THREE.Group();scene.add(fixG);
+/* ideaG: pieces from Iris's reference photos, shown only with the 'Our ideas' look; plainG: what the other looks use instead */
+const ideaG=new THREE.Group(),plainG=new THREE.Group();ideaG.position.y=plainG.position.y=LOW;scene.add(ideaG,plainG);
+/* shaker door fronts with brass pulls. ax 'x': face is at x=f facing n (+1/-1), doors run along z from a to b (metres); ax 'z' likewise */
+function shaker(g,ax,f,n,a,b,y0,y1,dw=.5,pull='h'){const L=b-a,k=Math.max(1,Math.round(L/dw)),w=L/k,hh=y1-y0,r=.05,t=.018;
+ const put=(along,y,wa,h,m,dep)=>{const px=ax==='x'?f+n*dep/2:along,pz=ax==='x'?along:f+n*dep/2;B(g,ax==='x'?dep:wa,h,ax==='x'?wa:dep,m,px,y,pz)};
+ for(let i=0;i<k;i++){const c=a+w*(i+.5);put(c,y0+.01,w-.03,r,cabMat,t);put(c,y1-r-.01,w-.03,r,cabMat,t);put(c-w/2+r/2+.015,y0+.01,r,hh-.02,cabMat,t);put(c+w/2-r/2-.015,y0+.01,r,hh-.02,cabMat,t);
+  if(pull==='h')put(c,y1-.09,.16,.014,pullMat,.05);else if(pull==='v')put(c+(i%2?-1:1)*(w/2-.08),y0+.06,.014,.14,pullMat,.05);else put(c,(y0+y1)/2,.03,.03,pullMat,.05)}}
 function run(x0,y0,x1,y1,h=.9){const w=X(x1)-X(x0),d=Z(y1)-Z(y0),cx=(X(x0)+X(x1))/2,cz=(Z(y0)+Z(y1))/2;B(fixG,w,.1,d,black,cx,0,cz);B(fixG,w-.02,h-.14,d-.02,cabMat,cx,.1,cz);B(fixG,w+.02,.04,d+.03,topMat,cx,h-.04,cz)}
 run(768,136,813,410);run(813,136,1075,180);run(1162,345,1292,389);
+/* shaker fronts: drawer row over door row on every base run, tall pantry doors */
+for(const[ax,f,n,a,b]of[['x',X(813),1,Z(136)+.6,Z(410)],['z',Z(180),1,X(813)+.6,X(1075)],['z',Z(345),-1,X(1162),X(1292)]]){shaker(fixG,ax,f,n,a,b,.12,.66,.5,'v');shaker(fixG,ax,f,n,a,b,.68,.84,.5,'h')}
+shaker(fixG,'x',X(813),1,Z(410),Z(487),.05,2.2,.4,'v');
+/* marble-look backsplash (uses the counter material) */
+B(fixG,.02,.62,Z(410)-Z(136),topMat,X(768)+.13,.9,(Z(136)+Z(410))/2);B(fixG,X(975)-X(813),.15,.02,topMat,(X(813)+X(975))/2,.9,Z(136)+.13);B(fixG,X(1075)-X(975),.62,.02,topMat,(X(975)+X(1075))/2,.9,Z(136)+.13);
 B(fixG,X(813)-X(768),2.25,Z(487)-Z(410),cabMat,(X(768)+X(813))/2,0,(Z(410)+Z(487))/2);
 B(fixG,.6,.6,.04,black,(X(768)+X(813))/2+.31,.25,Z(440)).rotation.y=Math.PI/2;
 B(fixG,.55,.012,.6,black,X(791),.9,Z(297));
@@ -485,9 +509,26 @@ B(fixG,.82,1.85,.66,steel,X(1112),0,Z(162));
  const rz0=Z(190),rz1=Z(255),rx=X(768)+.08;const rail=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,rz1-rz0,8),copper);rail.rotation.x=Math.PI/2;rail.position.set(rx,1.62,(rz0+rz1)/2);fixG.add(rail);
  [.2,.15,.12,.17].forEach((r,i)=>{const z=rz0+.12+i*.22;B(fixG,.015,.12,.015,copper,rx+.02,1.48,z);const p=new THREE.Mesh(new THREE.CylinderGeometry(r,r*.85,.06,20),copper);p.rotation.z=Math.PI/2;p.position.set(rx+.05,1.48-r-.02,z);p.castShadow=true;fixG.add(p)});
  /* upper cabinets along the top run, skipping the window */
- B(fixG,X(1075)-X(975),.75,.35,cabMat,(X(975)+X(1075))/2,1.55,Z(136)+.175)}
+ B(plainG,X(1075)-X(975),.75,.35,cabMat,(X(975)+X(1075))/2,1.55,Z(136)+.175);shaker(plainG,'z',Z(136)+.35,1,X(975),X(1075),1.55,2.3,.5,'v')}
+/* glass-front upper cabinets with brass mullions and crockery (reference photos) */
+function glassUpper(ax,f,n,a,b,y0=1.5,y1=2.3,dp=.34){const g=ideaG,L=b-a,c=(a+b)/2,hh=y1-y0;
+ const box=(al,y,wa,h,d,off,m)=>{const px=ax==='x'?f+n*off:al,pz=ax==='x'?al:f+n*off;B(g,ax==='x'?d:wa,h,ax==='x'?wa:d,m,px,y,pz)};
+ box(c,y0,L,hh,.02,.01,cabMat);box(c,y0,L,.03,dp,dp/2,cabMat);box(c,y1-.03,L+.04,.05,dp+.03,dp/2,cabMat);box(a+.01,y0,.02,hh,dp,dp/2,cabMat);box(b-.01,y0,.02,hh,dp,dp/2,cabMat);
+ for(const sy of[y0+hh*.36,y0+hh*.68])box(c,sy,L-.04,.015,dp-.04,dp/2,white);
+ const k=Math.max(1,Math.round(L/.45)),w=L/k;
+ for(let i=0;i<k;i++){const dc=a+w*(i+.5);for(const sy of[y0+.03,y0+hh*.36+.015]){const pc=dc+(i%2?.08:-.08);for(let j=0;j<4;j++){const pl=new THREE.Mesh(new THREE.CylinderGeometry(.1,.08,.012,20),white);pl.position.set(ax==='x'?f+n*dp*.55:pc,sy+.008+j*.014,ax==='x'?pc:f+n*dp*.55);g.add(pl)}}
+  box(dc,y0,w-.02,hh,.012,dp-.01,glassMat);
+  for(const e of[-1,1])box(dc+e*(w/2-.025),y0,.04,hh,.03,dp,cabMat);box(dc,y0,w,.05,.03,dp,cabMat);box(dc,y1-.06,w,.05,.03,dp,cabMat);
+  box(dc,y0,.012,hh,.014,dp+.01,pullMat);for(let r=1;r<4;r++)box(dc,y0+hh*r/4,w-.06,.012,.014,dp+.01,pullMat);
+  box(dc+(i%2?-1:1)*(w/2-.07),y0+.08,.014,.12,.02,dp+.035,pullMat)}}
+glassUpper('z',Z(136)+.115,1,X(975),X(1075));glassUpper('x',X(768)+.115,1,Z(138),Z(188));glassUpper('x',X(768)+.115,1,Z(322),Z(408));
 /* copper pendants over the island */
-const pend=[];{for(const dx of[-.65,0,.65]){const x=X(969)+dx,z=Z(286);C(fixG,.004,.004,H-LOW-2.05,black,x,2.05,z,4);const sh=new THREE.Mesh(new THREE.SphereGeometry(.17,20,10,0,Math.PI*2,0,Math.PI/2),copper);sh.position.set(x,1.9,z);sh.material=copper;fixG.add(sh);E(fixG,.05,.05,.05,new THREE.MeshStandardMaterial({color:'#ffd9a0',emissive:'#ffc070',emissiveIntensity:2}),x,1.9,z)}
+const pend=[];{for(const dx of[-.65,0,.65]){const x=X(969)+dx,z=Z(286);C(fixG,.004,.004,H-LOW-2.05,black,x,2.05,z,4);const bulb=new THREE.MeshStandardMaterial({color:'#ffd9a0',emissive:'#ffc070',emissiveIntensity:2});const sh=new THREE.Mesh(new THREE.SphereGeometry(.17,20,10,0,Math.PI*2,0,Math.PI/2),copper);sh.position.set(x,1.9,z);plainG.add(sh);E(plainG,.05,.05,.05,bulb,x,1.9,z);
+  /* lantern: brass cage, glass sides, pyramid cap */
+  const L=new THREE.Group();for(const a of[-1,1])for(const b of[-1,1])B(L,.016,.36,.016,brass,a*.12,0,b*.12);B(L,.27,.02,.27,brass,0,0,0);B(L,.27,.02,.27,brass,0,.34,0);
+  for(const[a,b,rot]of[[0,.125,0],[0,-.125,0],[.125,0,1],[-.125,0,1]]){const gp=new THREE.Mesh(new THREE.PlaneGeometry(.24,.32),glassMat);gp.position.set(a,.18,b);if(rot)gp.rotation.y=Math.PI/2;L.add(gp)}
+  const cap=new THREE.Mesh(new THREE.ConeGeometry(.2,.14,4),brass);cap.rotation.y=Math.PI/4;cap.position.y=.43;L.add(cap);C(L,.02,.02,.06,brass,0,.48,0);E(L,.035,.05,.035,bulb,0,.17,0);
+  L.position.set(x,1.55,z);ideaG.add(L)}
  const pl=new THREE.PointLight('#ffcf94',4,6,1.6);pl.position.set(X(969),1.75+LOW,Z(286));scene.add(pl);pend.push(pl)}
 /* bathrooms */
 function wc(x,y,r){const g=new THREE.Group();const b=C(g,.17,.2,.4,white,0,0,.05);b.scale.z=1.35;B(g,.4,.38,.16,white,0,.35,-.24);g.position.set(X(x),0,Z(y));g.rotation.y=r*Math.PI/180;fixG.add(g)}
@@ -539,10 +580,17 @@ const BUILD={
   B(g,2.05,.05,1.0,st==='Marble top'?M('#f1ede6',.18):st==='Glass top'?glassMat:W,0,.72,0);
   for(const x of[-.65,0,.65])for(const s of[-1,1]){const ch=chair(CT.fab);ch.position.set(x,0,s*.75);ch.rotation.y=s<0?0:Math.PI;g.add(ch)}return g}},
  island:{st:['Stone top','Wood top','Waterfall'],f:(it,st)=>{const g=new THREE.Group();B(g,2.2,.1,.8,black,0,0,0);B(g,2.25,.76,.86,cabMat,0,.1,0);
-  const tm=st==='Wood top'?M('#9a6a3e',.55):topMat;B(g,2.35,.05,.98,tm,0,.86,0);if(st==='Waterfall')for(const s of[-1,1])B(g,.05,.9,.98,tm,s*1.17,0,0);return g}},
- stools:{st:['Upholstered','Wood','Copper'],f:(it,st,c)=>{const g=new THREE.Group();for(const x of[-.78,-.26,.26,.78]){const s=new THREE.Group();
+  const tm=st==='Wood top'?MW('#a8794a'):topMat;B(g,2.35,.05,.98,tm,0,.86,0);if(st==='Waterfall')for(const s of[-1,1])B(g,.05,.9,.98,tm,s*1.17,0,0);return g}},
+ stools:{st:['Upholstered','Wood','Copper','Rattan'],f:(it,st,c)=>{const g=new THREE.Group();for(const x of[-.78,-.26,.26,.78]){const s=new THREE.Group();
+  if(st==='Rattan'){const W=MW('#6e4a2c'),rt=new THREE.MeshStandardMaterial({color:'#c29a62',map:WEAVE,roughness:.85});legs(s,.38,.38,.64,W,.03,.018);for(const y of[.25])for(const e of[-1,1]){B(s,.36,.02,.02,W,0,y,e*.16);B(s,.02,.02,.36,W,e*.16,y,0)}B(s,.42,.05,.42,rt,0,.64,0);B(s,.4,.22,.03,rt,0,.78,-.2);for(const e of[-1,1])B(s,.03,.3,.03,W,e*.2,.66,-.2);s.position.x=x;g.add(s);continue}
   if(st==='Wood'){legs(s,.34,.34,.66,M(CT.wood,.6),.03,.016);B(s,.38,.04,.38,M(CT.wood,.6),0,.66,0)}else{const mt=st==='Copper'?copper:M('#2a2a2a',.4,.6);C(s,.18,.2,.02,mt);C(s,.02,.02,.64,mt);C(s,.19,.19,.04,mt,0,.64,0);if(st==='Upholstered')C(s,.19,.19,.07,M(c,.9),0,.68,0);else C(s,.17,.17,.03,M(c,.9),0,.68,0)}
   s.position.x=x;g.add(s)}return g}},
+ hutch:{st:['Glass-front dresser'],f:(it)=>{const g=new THREE.Group(),w=1.2,d=.45;legs(g,w-.04,d-.04,.12,cabMat,.04,.03);B(g,w,.78,d,cabMat,0,.12,0);
+  for(const e of[-1,1]){B(g,w/2-.04,.18,.02,cabMat,e*w/4,.7,d/2);C(g,.018,.018,.03,pullMat,e*w/4,.79,d/2+.02).rotation.x=Math.PI/2;B(g,w/2-.04,.48,.02,cabMat,e*w/4,.16,d/2);C(g,.018,.018,.03,pullMat,e*.05,.42,d/2+.02).rotation.x=Math.PI/2}
+  B(g,w+.04,.035,d+.04,MW('#a8794a'),0,.9,0);const u0=.935,uh=1.15,ud=.36,uz=-(d-ud)/2;B(g,w,uh,.02,M('#4f5a44',.7),0,u0,uz-ud/2+.01);for(const e of[-1,1])B(g,.04,uh,ud,cabMat,e*(w/2-.02),u0,uz);B(g,w+.08,.07,ud+.06,cabMat,0,u0+uh,uz);
+  for(let i=1;i<4;i++){const y=u0+uh*i/4;B(g,w-.08,.015,ud-.04,cabMat,0,y,uz);for(const px of[-.38,-.12,.15,.38]){const kk=(i+px*10|0)%3;if(kk===0)C(g,.09,.07,.04,white,px,y+.015,uz);else if(kk===1)C(g,.05,.06,.18,M(['#2f5e8a','#b8643f','#e9e2d2'][i%3],.4),px,y+.015,uz);else for(let j=0;j<3;j++)C(g,.1,.1,.012,white,px,y+.015+j*.015,uz)}}
+  for(const e of[-1,1]){const gl=new THREE.Mesh(new THREE.PlaneGeometry(w/2-.08,uh-.1),glassMat);gl.position.set(e*w/4,u0+uh/2,uz+ud/2);g.add(gl);B(g,.04,uh,.02,cabMat,e*(w/2-.02),u0,uz+ud/2);B(g,w/2-.04,.04,.02,cabMat,e*w/4,u0+uh-.05,uz+ud/2);B(g,.02,uh,.02,cabMat,0,u0,uz+ud/2);C(g,.016,.016,.03,pullMat,e*.05,u0+uh/2,uz+ud/2+.02).rotation.x=Math.PI/2}
+  return g}},
  bed:{st:['Upholstered','Platform','Four-poster'],f:(it,st,c)=>{const g=new THREE.Group(),w=1.7,L=2.0,F=M(c,.95),W=M(CT.wood,.6);
   if(st==='Upholstered'){B(g,w+.06,.32,L,F,0,0,0);B(g,w+.16,1.15,.12,F,0,0,-L/2-.02)}
   else if(st==='Platform'){B(g,w+.3,.22,L+.2,W,0,0,.05);B(g,w+.3,.75,.06,W,0,0,-L/2-.02)}
@@ -594,8 +642,9 @@ function dec(str){try{const a=[...str].map(ch=>parseInt(ch,36));if(a.some(isNaN)
 function applyFinishes(){const L=LOOKS[st.th];CT.fab=SETS.fabric[L.fab][1];CT.wood=SETS.wood[L.wood][1];CT.pot=SETS.pot[L.pot][1];
  for(const z of ZONES){const[f,p]=st.z[z.k],F=FLOORS[f],m=zm[z.k].floor;m.map=texOf(F,'f'+f);m.roughness=F.r;m.color.set('#fff');m.needsUpdate=true;zm[z.k].paint.color.set(z.np?'#ece6da':PAINTS[p][1])}
  const A=ACCENTS[st.ac];if(A.d){accMat.map=texOf({d:A.d,t:1},'a'+st.ac);accMat.map.repeat.set(1,1);accMat.color.set('#fff')}else{accMat.map=null;accMat.color.set(A.c||PAINTS[st.z.living[1]][1])}accMat.needsUpdate=true;
- cabMat.color.set(CABS[st.cb][1]);topMat.color.set(TOPS[st.tp][1]);topMat.roughness=TOPS[st.tp][2]}
-function buildItem(it){if(it.obj){furnG.remove(it.obj);it.obj.traverse(o=>o.geometry&&o.geometry.dispose());it.obj=null}if(it.hide)return;const b=BUILD[it.k],s=st.it[KEY(it)],col=it.cs?SETS[it.cs][s.c][1]:null;
+ cabMat.color.set(CABS[st.cb][1]);topMat.color.set(TOPS[st.tp][1]);topMat.roughness=TOPS[st.tp][2];topMat.map=TOPS[st.tp][3]?MARBLE:SPECK;cabMat.map=st.cb<3?GRAIN:PLASTER;cabMat.roughness=st.cb<3?.45:.6;cabMat.needsUpdate=true;topMat.needsUpdate=true;
+ const idea=!!LOOKS[st.th].idea;ideaG.visible=idea;plainG.visible=!idea}
+function buildItem(it){if(it.obj){furnG.remove(it.obj);it.obj.traverse(o=>o.geometry&&o.geometry.dispose());it.obj=null}if(it.hide||(it.idea&&!LOOKS[st.th].idea))return;const b=BUILD[it.k],s=st.it[KEY(it)],col=it.cs?SETS[it.cs][s.c][1]:null;
  const g=b.f(it,b.st[s.s],col);const hx=c=>new THREE.Color(c).getHexString(),ch=col&&hx(col),wh=hx(CT.wood),fh=hx(CT.fab);
  g.traverse(o=>{o.userData.item=it;if(!o.isMesh||Array.isArray(o.material))return;const m=o.material;if(m.type!=='MeshStandardMaterial'||m.map||m.metalness>0||m.transparent||m.emissiveIntensity>0&&m.emissive.getHex())return;const h=m.color.getHexString();
   if(h===wh||(it.cs==='wood'&&h===ch))o.material=MW(m.color.getStyle());else if(h===fh||(it.cs==='fabric'&&h===ch&&it.k!=='rug'))o.material=MF(m.color.getStyle())});
@@ -618,7 +667,9 @@ function zoneHTML(z){const[f,p]=st.z[z.k];let h=`<h3>Floor · ${esc(FLOORS[f].n)
   <h3>Copper palette</h3><div class="pal">${[['Warm white','#f5f0e8'],['Light quartz','#edeae4'],['Sage','#a3b18a'],['Walnut','#7a5235'],['Copper','#b87333'],['Teal tile','#2f6f73'],['Terracotta tile','#c0603a']].map(([n,c])=>`<span><i style="background:${c}"></i>${n}</span>`).join('')}</div>`}
  return h}
 function updateUI(){
- $('looks').innerHTML=LOOKS.map((L,i)=>{const z=L.z;const cs=[PAINTS[z.living[1]][1],SETS.fabric[L.fab][1],SETS.wood[L.wood][1],CABS[L.cb][1],PAINTS[z.library[1]][1]];return`<button class="look" data-act="look" data-i="${i}" aria-pressed="${st.th===i}"><span class="dots">${cs.map(c=>`<i style="background:${c}"></i>`).join('')}</span><span><b>${esc(L.n)}</b><small>${esc(L.d)}</small></span></button>`}).join('');
+ const lk=(L,i)=>{const z=L.z;const cs=[PAINTS[z.living[1]][1],SETS.fabric[L.fab][1],SETS.wood[L.wood][1],CABS[L.cb][1],PAINTS[z.library[1]][1]];return`<button class="look" data-act="look" data-i="${i}" aria-pressed="${st.th===i}"><span class="dots">${cs.map(c=>`<i style="background:${c}"></i>`).join('')}</span><span><b>${esc(L.n)}</b><small>${esc(L.d)}</small></span></button>`};
+ $('looks').innerHTML=LOOKS.map((L,i)=>L.idea?'':lk(L,i)).join('');
+ $('ideas').innerHTML=LOOKS.map((L,i)=>L.idea?lk(L,i):'').join('')+`<ul class="refs">${IDEAS.map(r=>`<li><b>${esc(r.room)}</b> <small>from ${esc(r.from)}</small><br>${esc(r.what)}</li>`).join('')}</ul>`;
  const open=[...document.querySelectorAll('#zones details[open]')].map(d=>d.dataset.z);
  $('zones').innerHTML=ZONES.map(z=>`<details data-z="${z.k}" ${open.includes(z.k)||selZone===z.k?'open':''}><summary>${esc(z.n)}</summary><p class="cur">${esc(FLOORS[st.z[z.k][0]].n)}${z.np?'':' · '+esc(PAINTS[st.z[z.k][1]][0])+' walls'}</p>${zoneHTML(z)}</details>`).join('');
  const sel=$('sel');if(selItem){const it=selItem,b=BUILD[it.k],s=st.it[KEY(it)];sel.hidden=false;
@@ -724,7 +775,7 @@ addEventListener('keydown',e=>{if(photo&&e.key==='Escape')endPhoto()});
 /* ================= START ================= */
 const fromHash=location.hash.startsWith('#look-')?dec(location.hash.slice(6)):null;
 let saved=null;try{saved=dec(localStorage.getItem('aluva-look')||'')}catch(e){}
-st=fromHash||saved||lookState(0);
+st=fromHash||saved||lookState(LOOKS.findIndex(l=>l.idea));
 if(innerWidth<innerHeight)cam.position.set(13,22,21);else cam.position.set(9,13,14);orbit.target.set(0,0,0);
 buildWalls();buildAll();
 $('loading').remove();
