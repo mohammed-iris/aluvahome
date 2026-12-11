@@ -208,10 +208,10 @@ const ROOMS=[
  {n:'Foyer',r:[[595,721,768,907]],z:'living',v:[660,885,0]},
  {n:'Verandah',r:[[478,721,595,914]],z:'outdoor',v:[505,830,-1.57],open:1},
  {n:'Courtyard',r:[[768,721,979,893]],z:'pond',v:[873,705,3.14],open:1},
- {n:'Store',r:[[1153,181,1310,258]],z:'kitchen',v:[1172,245,-2.3]}, /* utility store from the kitchen layout drawing, same level as the kitchen */
+ {n:'Back landing',r:[[1153,181,1310,258]],z:'outdoor',v:[1180,250,-2.3],open:1}, /* open landing outside the utility (Iris: not a store room), two steps down outward */
 ];
 /* floor levels: these rooms sit 45 cm below the foyer, library, patio and verandah */
-const LOW=-.45,SUNK=['Living room','Dining','Kitchen','Bedroom','Toilet','Utility','Powder room','Wash','Courtyard','Store'];
+const LOW=-.45,SUNK=['Living room','Dining','Kitchen','Bedroom','Toilet','Utility','Powder room','Wash','Courtyard'];
 for(const r of ROOMS)r.lv=r.n==='Courtyard'?LOW-.3:r.n==='Powder room'?LOW-.1:SUNK.includes(r.n)?LOW:0; /* powder room 10 cm below the kitchen (kitchen layout drawing) */ /* courtyard is a further 30 cm below dining */
 const WB=LOW-.35; /* wall bottoms */
 /* fish pond in the courtyard (px rect) */
@@ -220,6 +220,7 @@ const POND=[768,721,979,893]; /* the whole courtyard is the pond */
 const STEPS=[
  [592,690,698,721,-.15],[578,668,712,721,-.30],
  [948,618,979,710,-.15],[926,606,979,722,-.30],
+ [1226,158,1310,181,-.15],[1226,135,1310,181,-.30], /* back landing: two steps down outward to the garden */
 ];
 /* curved stair: centre, inner/outer radius (px) */
 const SC={x:480,y:565,ri:83,ro:152};
@@ -235,7 +236,7 @@ const WALLS=[
  ['h',492,688,979,[{t:'o',a:815,b:975}]],
  ['h',397,979,1300],
  ['h',258,1153,1310,[{t:'d',a:1232,b:1290}]],
- ['h',181,1153,1310],['v',1310,181,258],
+ /* back landing is open: no walls on its north and east sides */
  ['h',490,979,1108,[{t:'d',a:995,b:1040}]],
  ['h',620,979,1300,[{t:'s',a:1117,b:1262}]],
  ['h',721,486,768,[{t:'o',a:602,b:688}]],
