@@ -481,7 +481,23 @@ function seg(ax,c,a,b,y0,y1,block,o,t=T){y1=Math.min(y1,WH);if(b-a<1e-3||y1-y0<1
  const mats=h?[extMat,extMat,extMat,extMat,paintAt(mid,c+o2),paintAt(mid,c-o2)]:[paintAt(c+o2,mid),paintAt(c-o2,mid),extMat,extMat,extMat,extMat];
  if(o.accent==='nx')mats[1]=accMat;
  const m=new THREE.Mesh(g,mats);m.position.set(h?mid:c,(y0+y1)/2,h?c:mid);m.castShadow=m.receiveShadow=true;wallG.add(m);
- if(block)cols.push(h?{x0:a,x1:b,z0:c-t/2,z1:c+t/2}:{x0:c-t/2,x1:c+t/2,z0:a,z1:b})}
+ if(block)cols.push(h?{x0:a,x1:b,z0:c-t/2,z1:c+t/2}:{x0:c-t/2,x1:c+t/2,z0:a,z1:b});
+ /* skirting on room faces of wall segments that reach the floor */
+ if(y0<=WB+.01&&!o.noskirt)for(const sd of[-1,1]){const px=h?mid:c+sd*(t/2+.2),pz=h?c+sd*(t/2+.2):mid,r=roomAt(px,pz);if(!r||r.open||r.n==='Courtyard')continue;const sk=new THREE.Mesh(new THREE.BoxGeometry(h?L:.014,.09,h?.014:L),skirtMat);sk.position.set(h?mid:c+sd*(t/2+.007),r.lv+.045,h?c+sd*(t/2+.007):mid);wallG.add(sk)}}
+const skirtMat=M('#f6f3ee',.4);
+/* door: teak architraves on both faces and a leaf left ajar; window: teak jambs and a stone sill inside */
+function doorKit(ax,c,a,b,base,head){if(WH<H)return;const h=ax==='h',tk=frameW,leaf=M('#7a4a2a',.45);
+ for(const sd of[-1,1]){const off=c+sd*(T/2+.01);for(const[u,w]of[[a-.035,.07],[b+.035,.07]]){const m=new THREE.Mesh(new THREE.BoxGeometry(h?w:.02,head-base+.07,h?.02:w),tk);m.position.set(h?u:off,(base+head+.07)/2,h?off:u);wallG.add(m)}
+  const hd=new THREE.Mesh(new THREE.BoxGeometry(h?b-a+.14:.02,.07,h?.02:b-a+.14),tk);hd.position.set(h?(a+b)/2:off,head+.035,h?off:(a+b)/2);wallG.add(hd)}
+ const W=b-a-.02,g=new THREE.Group(),lf=new THREE.Mesh(new THREE.BoxGeometry(W,head-base-.02,.04),leaf);lf.position.set(W/2,(head-base)/2,0);lf.castShadow=true;g.add(lf);
+ for(const y of[.25,.55])B(g,W-.16,(head-base)*.28,.006,M('#6a3f22',.5),W/2,(head-base)*y,.022);
+ const kb=new THREE.Mesh(new THREE.BoxGeometry(.12,.02,.03),brass);kb.position.set(W-.08,1.0,.04);g.add(kb);const kb2=kb.clone();kb2.position.z=-.04;g.add(kb2);
+ g.position.set(h?a+.01:c+T/2,base,h?c+T/2:a+.01);g.rotation.y=(h?0:-Math.PI/2)-1.1;wallG.add(g)}
+function winKit(ax,c,a,b,y0,y1){if(WH<H)return;const h=ax==='h',tk=frameW;
+ for(const u of[a+.025,b-.025]){const m=new THREE.Mesh(new THREE.BoxGeometry(h?.05:.09,y1-y0,h?.09:.05),tk);m.position.set(h?u:c,(y0+y1)/2,h?c:u);wallG.add(m)}
+ const hd=new THREE.Mesh(new THREE.BoxGeometry(h?b-a:.09,.05,h?.09:b-a),tk);hd.position.set(h?(a+b)/2:c,y1-.025,h?c:(a+b)/2);wallG.add(hd);
+ const mu=new THREE.Mesh(new THREE.BoxGeometry(h?.035:.05,y1-y0,h?.05:.035),tk);mu.position.set(h?(a+b)/2:c,(y0+y1)/2,h?c:(a+b)/2);wallG.add(mu);
+ for(const sd of[-1,1]){const sl=new THREE.Mesh(new THREE.BoxGeometry(h?b-a+.1:.06,.03,h?.06:b-a+.1),M('#e9e4da',.35));sl.position.set(h?(a+b)/2:c+sd*(T/2+.02),y0-.015,h?c+sd*(T/2+.02):(a+b)/2);wallG.add(sl)}}
 function glass(ax,c,a,b,y0,y1,block){y1=Math.min(y1,WH);if(y1<=y0)return;const h=ax==='h',L=b-a,mid=(a+b)/2;const m=new THREE.Mesh(new THREE.BoxGeometry(h?L:.02,y1-y0,h?.02:L),glassMat);m.position.set(h?mid:c,(y0+y1)/2,h?c:mid);wallG.add(m);
  const f=new THREE.Mesh(new THREE.BoxGeometry(h?L:.06,.05,h?.06:L),frameMat);f.position.set(h?mid:c,y0+.025,h?c:mid);wallG.add(f);
 if(block)cols.push(h?{x0:a,x1:b,z0:c-.05,z1:c+.05}:{x0:c-.05,x1:c+.05,z0:a,z1:b})}
@@ -492,7 +508,7 @@ function buildWalls(){scene.remove(wallG);wallG.traverse(o=>o.geometry&&o.geomet
    const base=p.t==='w'?lo:p.t==='s'?lo:hi;
    const sill=p.t==='w'?(p.sill??.9):0,head=base+(p.head??LINTEL) /* 7 ft lintel everywhere unless a window says otherwise */;
    seg(ax,c,a,b,WB,base+sill,sill>.3,o);seg(ax,c,a,b,head,hh,false,o);
-   if(p.t==='w'||p.t==='s')glass(ax,c,a,b,base+sill,head,p.t==='w');cur=b}
+   if(p.t==='w'||p.t==='s')glass(ax,c,a,b,base+sill,head,p.t==='w');if(p.t==='w')winKit(ax,c,a,b,base+sill,head);if(p.t==='d'&&!o.y0)doorKit(ax,c,a,b,base,head);cur=b}
   seg(ax,c,cur,end,o.y0??WB,hh,true,o)}
  /* curved stair wall */
  const n=28,R=SCm.ro+T/2-.02;for(let i=0;i<n;i++){const a0=Math.PI/2+i*Math.PI/n,a1=a0+Math.PI/n,p0=[SCm.x+Math.cos(a0)*R,SCm.z-Math.sin(a0)*R],p1=[SCm.x+Math.cos(a1)*R,SCm.z-Math.sin(a1)*R];
