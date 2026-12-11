@@ -762,7 +762,10 @@ function stopTour(){if(!tour)return;tour=null;document.body.classList.remove('to
 function tourStep(dt){if(!tour)return;tour.t+=dt;if(tw)return;if(tour.t>4.5){tour.i++;if(tour.i>=TOUR.length){stopTour();toast('Tour finished. Tap Rooms to visit any room.');return}tour.t=0;$('tourName').textContent=`${tour.i+1}/${TOUR.length} · ${TOUR[tour.i].n}`;goRoom(TOUR[tour.i],2)}else yaw+=.1*dt}
 $('tourBtn').onclick=$('tourBtn2').onclick=startTour;$('tourStop').onclick=stopTour;
 /* controls fade away when idle, come back on any touch, click, key or mouse move */
-let idleT;function wake(){document.body.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>{if(!sheetOpen()&&!$('coach').classList.contains('on'))document.body.classList.add('idle')},4500)}
+let idleT,shutT;function wake(){document.body.classList.remove('idle');clearTimeout(idleT);clearTimeout(shutT);
+ idleT=setTimeout(()=>{if(!sheetOpen()&&!$('coach').classList.contains('on'))document.body.classList.add('idle')},4500);
+ /* open panels close themselves after a quiet spell, then the controls fade too */
+ shutT=setTimeout(()=>{if(photo)return;if(sheetOpen())closeSheet();$('coach').classList.remove('on');idleT=setTimeout(()=>document.body.classList.add('idle'),1500)},10000)}
 for(const ev of['pointermove','pointerdown','keydown','wheel'])addEventListener(ev,wake,{passive:true});wake();
 /* first-visit tips */
 const TOUCH=matchMedia('(pointer:coarse)').matches;document.body.classList.toggle('touch',TOUCH);
@@ -795,7 +798,7 @@ const keys={};addEventListener('keydown',e=>{if(/SELECT|TEXTAREA|INPUT/.test(e.t
 for(const b of document.querySelectorAll('#pad button')){const k='pad'+b.dataset.k;b.onpointerdown=e=>{keys[k]=true;b.setPointerCapture(e.pointerId)};b.onpointerup=b.onpointercancel=()=>keys[k]=false}
 let drag=null;
 cv.addEventListener('pointerdown',e=>{if(photo)return;stopTour();if(tw){tw=null;if(mode==='walk'){WH=99;buildWalls()}}drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:performance.now()}});
-addEventListener('pointermove',e=>{if(!drag||mode!=='walk')return;yaw+=(e.clientX-drag.x)*.0045;pitch=Math.max(-1.2,Math.min(1.2,pitch+(e.clientY-drag.y)*.0045));drag.x=e.clientX;drag.y=e.clientY});
+addEventListener('pointermove',e=>{if(drag&&sheetOpen()&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>8)closeSheet();if(!drag||mode!=='walk')return;yaw+=(e.clientX-drag.x)*.0045;pitch=Math.max(-1.2,Math.min(1.2,pitch+(e.clientY-drag.y)*.0045));drag.x=e.clientX;drag.y=e.clientY});
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
 function pick(e,objs){const r=cv.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,cam);return ray.intersectObjects(objs,true)}
 let lastTap=0;
