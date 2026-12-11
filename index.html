@@ -202,7 +202,7 @@ const ROOMS=[
  {n:'Toilet',r:[[339,127,486,296]],z:'bath',v:[468,282,.8]},
  {n:'Utility',r:[[1153,258,1300,397]],z:'kitchen',v:[1172,300,-2.3]},
  {n:'Powder room',r:[[979,397,1108,490]],z:'bath',v:[1000,478,-.7]},
- {n:'Wash',r:[[979,490,1108,620]],z:'bath',v:[992,512,-2.3]},
+ {n:'Wash',r:[[979,490,1108,620]],z:'living',v:[992,512,-2.3]},
  {n:'Patio',r:[[1108,397,1300,620]],z:'court',v:[1130,600,-.8],open:1},
  {n:'Library',r:[[979,620,1300,850],[979,850,1191,953]],z:'library',v:[1005,645,-2.45]},
  {n:'Foyer',r:[[595,721,768,907]],z:'living',v:[660,885,0]},
@@ -341,12 +341,12 @@ const LOOKS=[
 /* ================= FURNITURE ================= */
 /* x,y px; r = facing in degrees (0 faces south/down the plan, 90 east, 180 north, -90 west). g = shared style group */
 const ITEMS=[
- {id:'sofaC',n:'Stair-side sofa',k:'sofa',x:452,y:565,r:90,w:1.5,s:4,cs:'fabric'},
- {id:'sofaT',n:'Sofa',k:'sofa',x:648,y:578,r:-90,w:1.5,s:1,cs:'fabric'},
- {id:'arm1',g:'arms',n:'Armchairs',k:'arm',x:535,y:640,r:180,cs:'fabric'},
- {id:'arm2',g:'arms',n:'Armchairs',k:'arm',x:594,y:640,r:180,cs:'fabric'},
- {id:'ctab',n:'Coffee table',k:'ctable',x:560,y:575,cs:'wood'},
- {id:'rug',n:'Rug',k:'rug',x:560,y:580,cs:'fabric'},
+ {id:'sofaC',hide:1,n:'Stair-side sofa',k:'sofa',x:452,y:565,r:90,w:1.5,s:4,cs:'fabric'},
+ {id:'sofaT',hide:1,n:'Sofa',k:'sofa',x:648,y:578,r:-90,w:1.5,s:1,cs:'fabric'},
+ {id:'arm1',hide:1,g:'arms',n:'Armchairs',k:'arm',x:535,y:640,r:180,cs:'fabric'},
+ {id:'arm2',hide:1,g:'arms',n:'Armchairs',k:'arm',x:594,y:640,r:180,cs:'fabric'},
+ {id:'ctab',hide:1,n:'Coffee table',k:'ctable',x:578,y:560,cs:'wood'},
+ {id:'rug',hide:1,n:'Rug',k:'rug',x:560,y:580,cs:'fabric'},
  {id:'tv',hide:1,n:'TV and console',k:'tv',x:585,y:434,r:0,cs:'wood'},
  {id:'dining',n:'Dining set',k:'dining',x:826,y:612,cs:'wood'},
  {id:'island',n:'Breakfast table',k:'island',x:966,y:287,cs:null},
@@ -378,6 +378,13 @@ const ITEMS=[
  {id:'tree',hide:1,n:'Courtyard tree',k:'plant',x:948,y:875,cs:'pot',s:1,sc:2.4},
  {id:'hutch',idea:1,n:'Green glass-front dresser',k:'hutch',x:752,y:517,r:0,cs:null},
  {id:'deskshelf',n:'Shelf above the study table',k:'wshelf',x:1280,y:732,r:-90,w:1.27,d:.3,cs:'wood'},
+ /* living room, layout D from the sofa mockups with a 2-seater at the stair (Iris): teak diwan facing the TV, low square table, two poufs, smaller rug */
+ {id:'sofaS',n:'Stair-side 2-seater',k:'sofa',x:517,y:583,r:90,w:1.5,s:3,cs:'fabric'},
+ {id:'diwan',n:'Teak diwan',k:'diwan',x:616,y:630,r:0,w:1.85,cs:'fabric'},
+ {id:'ctab2',n:'Coffee table',k:'sqtable',x:596,y:555,w:.7,cs:'wood'},
+ {id:'pouf1',hide:1,g:'poufs',n:'Poufs',k:'pouf',x:662,y:522,cs:'fabric',c2:'#9aaa84'},
+ {id:'pouf2',g:'poufs',n:'Poufs',k:'pouf',x:664,y:541,cs:'fabric',c2:'#c27a45'},
+ {id:'rug2',n:'Rug',k:'rug',x:600,y:555,s:1,sc:.88,cs:'fabric'},
 ];
 
 /* ================= SCENE ================= */
@@ -663,7 +670,7 @@ const BUILD={
  ctable:{st:['Round wood','Round marble','Nested'],f:(it,st,c)=>{const g=new THREE.Group(),W=M(c,.5);
   if(st==='Nested'){C(g,.38,.38,.035,W,-.12,.38,-.05,32);C(g,.06,.08,.38,W,-.12,0,-.05);C(g,.3,.3,.035,M(c,.5),.28,.3,.18,32);C(g,.05,.06,.3,W,.28,0,.18);return g}
   C(g,.45,.45,.04,st==='Round marble'?M('#efe9df',.2):W,0,.36,0,40);C(g,.28,.32,.36,W,0,0,0,32);return g}},
- rug:{st:['Round','Rectangle'],f:(it,st,c)=>{const g=new THREE.Group(),m=M(c,1);if(st==='Round'){C(g,1.2,1.2,.012,M(c,1),0,0,0,48).material.color.multiplyScalar(.75);C(g,1.1,1.1,.014,m,0,0,0,48)}else{B(g,2.5,.012,1.9,M(c,1)).material.color.multiplyScalar(.75);B(g,2.4,.014,1.8,m)}g.traverse(o=>o.isMesh&&(o.castShadow=false));return g}},
+ rug:{st:['Round','Rectangle'],f:(it,st,c)=>{const g=new THREE.Group(),m=M(c,1);if(st==='Round'){C(g,1.2,1.2,.012,M(c,1),0,0,0,48).material.color.multiplyScalar(.75);C(g,1.1,1.1,.014,m,0,0,0,48)}else{B(g,2.5,.012,1.9,M(c,1)).material.color.multiplyScalar(.75);B(g,2.4,.014,1.8,m)}if(it.sc)g.scale.set(it.sc,1,it.sc);g.traverse(o=>o.isMesh&&(o.castShadow=false));return g}},
  tv:{st:['Floating','Low credenza'],f:(it,st,c)=>{const g=new THREE.Group(),W=M(c,.55);if(st==='Floating')B(g,1.9,.36,.4,W,0,.3,0);else{legs(g,1.7,.4,.2,black,.05,.015);B(g,1.8,.5,.42,W,0,.2,0)}B(g,1.45,.83,.04,M('#111',.15,.4),0,.95,-.17);return g}},
  dining:{st:['Wood top','Marble top','Glass top'],f:(it,st,c)=>{const g=new THREE.Group(),W=M(c,.5);legs(g,1.9,.9,.72,W,.1,.04);
   B(g,2.05,.05,1.0,st==='Marble top'?M('#f1ede6',.18):st==='Glass top'?glassMat:W,0,.72,0);
@@ -691,6 +698,14 @@ const BUILD={
  dress:{st:['With mirror','Floating desk'],f:(it,st,c)=>{const g=new THREE.Group(),W=M(c,.55);if(st==='With mirror'){legs(g,1.1,.38,.72,W,.04,.02);B(g,1.2,.06,.4,W,0,.72,0);B(g,.7,.9,.02,new THREE.MeshStandardMaterial({color:'#dfe7ea',roughness:.05,metalness:.9}),0,.95,-.18)}else B(g,1.3,.2,.4,W,0,.65,0);
   C(g,.18,.18,.45,M(CT.fab,.9),0,0,.5);return g}},
  side:{st:['Drawer','Round'],f:(it,st,c)=>{const g=new THREE.Group(),W=M(c,.55);if(st==='Round')C(g,.22,.22,.52,W,0,0,0,24);else{B(g,.45,.5,.4,W);B(g,.36,.01,.01,black,0,.32,.2)}C(g,.04,.06,.25,brass,0,.52,0,10);C(g,.1,.15,.2,new THREE.MeshStandardMaterial({color:'#f2e6cf',emissive:'#ffcc88',emissiveIntensity:.5}),0,.75,0,16);return g}},
+ diwan:{st:['Teak with cushions'],f:(it,_s,c)=>{const g=new THREE.Group(),w=it.w,d=.6,tk=M('#8a5a34',.5),F=M(c,.95),n=Math.max(1,Math.round(w/.7));
+  /* built-in Kerala-style bench: teak base with drawers, 42 cm seat, back cushions and a bolster; faces -z */
+  B(g,w,.32,d,tk,0,0,0);for(let i=0;i<n;i++){B(g,w/n-.06,.18,.01,M('#6b4426',.5),-w/2+w/n*(i+.5),.07,-d/2-.004);B(g,.12,.015,.012,brass,-w/2+w/n*(i+.5),.17,-d/2-.01)}
+  B(g,w,.05,d,tk,0,.32,0);B(g,w-.04,.08,d-.16,F,0,.37,-.06);B(g,w,.4,.06,tk,0,.37,d/2-.03);
+  for(let i=0;i<n;i++)B(g,w/n-.05,.32,.11,M('#cdbd9f',.95),-w/2+w/n*(i+.5),.45,d/2-.12);
+  const bo=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,.5,20),M('#c27a45',.8));bo.rotation.x=Math.PI/2;bo.position.set(w/2-.15,.55,-.02);bo.castShadow=true;g.add(bo);return g}},
+ sqtable:{st:['Low square'],f:(it,_s,c)=>{const g=new THREE.Group(),W=M(c,.5),w=it.w||.85,h=.36;B(g,w,.04,w,W,0,h-.04,0);for(const a of[-1,1])for(const b of[-1,1])B(g,.05,h-.04,.05,W,a*(w/2-.06),0,b*(w/2-.06));B(g,w-.1,.02,w-.1,W,0,.1,0);return g}},
+ pouf:{st:['Round'],f:(it,_s,c)=>{const g=new THREE.Group();C(g,.225,.215,.4,M(it.c2||c,.95),0,0,0,28);return g}},
  wshelf:{st:['Open shelves'],f:(it,_s,c)=>{const sh=st&&st.it.shelves;if(sh)c=SETS.wood[sh.c][1]; /* same finish as the bookcases either side */const g=new THREE.Group(),W=M(c,.55),w=it.w,d=it.d,y0=1.5,h=2.4;
   /* one continuous unit bridging the two bookcases above the study table: three rows for artefacts, desk kept clear below (Iris) */
   B(g,w,h-y0,.02,W,0,y0,-d/2+.01);B(g,.03,h-y0,d,W,-w/2+.015,y0,0);B(g,.03,h-y0,d,W,w/2-.015,y0,0);
