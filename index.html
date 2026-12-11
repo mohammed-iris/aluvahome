@@ -241,7 +241,7 @@ const pebble=(g,N,R)=>{g.fillStyle='#6f6a60';g.fillRect(0,0,N,N);const cs=['#b9b
 const PEBBLE={d:pebble,t:1.2,r:1};
 const PAINTS=[['Warm white','#f5f0e8'],['Lime white','#ece8de'],['Warm grey','#d6d0c4'],['Pale sage','#d3dac6'],['Sage green','#a3b18a'],['Clay','#e2c6ae'],['Charcoal','#4b5155'],['Slate blue','#5d6872'],['Mist blue','#d6e1e6'],['Whitewash','#f6f3ec'],['Provence blue','#b7c9d6'],['Clotted cream','#efe4c8'],['Heritage green','#7f8c6b']];
 const slats=(g,N,R)=>{const n=18,w=N/n;g.fillStyle='#2a1d14';g.fillRect(0,0,N,N);for(let i=0;i<n;i++){g.fillStyle=hex2('#8a5a34',.85+R()*.25);g.fillRect(i*w+3,0,w-6,N)}};
-const clad=(g,N,R)=>{let y=0;while(y<N){const h=14+R()*16;let x=-R()*60;while(x<N){const w=40+R()*90;g.fillStyle=hex2(['#9d9286','#7f776d','#b2a797','#8c7f6d'][R()*4|0],.85+R()*.25);g.fillRect(x+1,y+1,w-2,h-2);x+=w}y+=h}};
+const clad=(g,N,R)=>{g.fillStyle='#4a453f';g.fillRect(0,0,N,N);let y=0;while(y<N){const h=6+R()*9;let x=-R()*80;while(x<N){const w=50+R()*110;g.fillStyle=hex2(['#a89e91','#8f877c','#bdb3a5','#9a8f80','#c9c0b2'][R()*5|0],.85+R()*.22);g.fillRect(x+1,y+1,w-1.5,h-1.5);x+=w}y+=h}}; /* stacked ledgestone, as in the renders */
 const ACCENTS=[{n:'Same as walls'},{n:'Teak slats',d:slats},{n:'Stone cladding',d:clad},{n:'Sage green',c:'#a3b18a'},{n:'Terracotta',c:'#b8643f'},{n:'Charcoal',c:'#3d3b39'}];
 const CABS=[['Walnut','#7a5235'],['Teak','#8a5a34'],['Light oak','#b48a5c'],['Sage','#9aa68a'],['Off-white','#ebe6dc'],['Charcoal','#3b3a38'],['Provence blue','#8aa2b4'],['Heritage green','#6b7a58'],['Cream','#e9dfc6']];
 const TOPS=[['Light quartz','#edeae4',.25],['White marble','#f6f4f0',.15],['Black granite','#1f1f1f',.2],['Teak block','#9a6a3e',.6]];
@@ -346,7 +346,7 @@ const MF=c=>MCACHE['f'+c]||(MCACHE['f'+c]=new THREE.MeshPhysicalMaterial({color:
 const zm={};for(const z of ZONES)zm[z.k]={floor:M('#fff',.6),paint:M('#f5f0e8',.92)};
 zm.court={floor:new THREE.MeshStandardMaterial({map:texOf(LAWN,'lawn'),roughness:1}),paint:null};
 zm.pond={floor:new THREE.MeshStandardMaterial({map:texOf(PEBBLE,'pebble'),roughness:.6}),paint:null};
-const extMat=M('#ece6da',.95), accMat=M('#a3b18a',.9);extMat.map=PLASTER;for(const k in zm)if(zm[k].paint)zm[k].paint.map=PLASTER;
+const extMat=M('#e9e5df',.95), accMat=M('#a3b18a',.9);extMat.map=PLASTER;for(const k in zm)if(zm[k].paint)zm[k].paint.map=PLASTER;
 const cabMat=M('#7a5235',.45), topMat=M('#edeae4',.18);cabMat.map=GRAIN;topMat.map=gtex((g,N,R)=>{g.fillStyle='#fbfbfb';g.fillRect(0,0,N,N);for(let i=0;i<9000;i++){const v=R()<.5?150+R()*60|0:255;g.fillStyle=`rgba(${v},${v},${v},${.25+R()*.4})`;g.fillRect(R()*N,R()*N,1.5,1.5)}});
 const glassMat=new THREE.MeshPhysicalMaterial({color:'#d7ebf2',transparent:true,opacity:.22,roughness:.05,depthWrite:false});
 const frameMat=M('#3a3836',.5,.3), copper=M('#b87333',.32,1), brass=M('#b08d4a',.35,1), steel=M('#c9ccce',.3,.8), white=M('#f4f2ee',.3), black=M('#1c1c1c',.3);
@@ -388,6 +388,10 @@ const koi=[];{const [a,b,c,d]=POND,x0=X(a)+.02,z0=Z(b)+.02,x1=X(c)-.02,z1=Z(d)-.
  kc.forEach((c,i)=>{const f=new THREE.Group();E(f,.045,.035,.14,M(c,.5),0,0,0);const t=E(f,.006,.03,.06,M(c,.5),0,0,-.16);t.rotation.x=.3;scene.add(f);koi.push({f,ph:i*.8,sp:.18+(i%3)*.06,rx:ax*(.35+(i%3)*.3),rz:az*(.35+(i%4)*.2),cx:cx+((i%3)-1)*.25,cz:cz+((i%2)-.5)*.3,y:fl+.1+(i%2)*.05})});
  const pad=M('#4f7d3a',.6);for(let i=0;i<9;i++){const a=i*.9,l=new THREE.Mesh(new THREE.CylinderGeometry(.11+i%3*.03,.11+i%3*.03,.008,16,1,false,.3,6),pad);l.position.set(cx+Math.cos(a)*ax*.85,fl+.225,cz+Math.sin(a*1.3)*az*.85);scene.add(l)}
  E(scene,.05,.05,.05,M('#f6d6e2',.6),cx+ax*.7,fl+.25,cz-az*.4)}
+/* front driveway from the renders: grey paving with two grass strips */
+{const pv=gtex((g,N,R)=>{g.fillStyle='#8d8f8f';g.fillRect(0,0,N,N);for(let y=0;y<N;y+=128)for(let x=0;x<N;x+=128){g.fillStyle=hex2('#b4b5b3',.92+R()*.12);g.fillRect(x+2,y+2,124,124)}},1);pv.repeat.set(9,5);
+ const x0=X(430),x1=X(1260),z0=Z(975),z1=Z(1360),dm=new THREE.MeshStandardMaterial({map:pv,roughness:.7}),d=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,z1-z0),dm);d.rotation.x=-Math.PI/2;d.position.set((x0+x1)/2,LOW+.004,(z0+z1)/2);d.receiveShadow=true;scene.add(d);
+ for(const sx of[700,830]){const gs=new THREE.Mesh(new THREE.PlaneGeometry(.45,z1-z0-.6),new THREE.MeshStandardMaterial({map:texOf(LAWN,'lawn'),roughness:1}));gs.rotation.x=-Math.PI/2;gs.position.set(X(sx),LOW+.008,(z0+z1)/2+.3);gs.receiveShadow=true;scene.add(gs)}}
 for(let k=0;k<2;k++)B(scene,X(595)-X(478),.3-.15*k,.3,plinthMat,(X(478)+X(595))/2,-.45,Z(914)+.15+k*.3);
 
 /* --- walls --- */
@@ -418,7 +422,7 @@ function buildWalls(){scene.remove(wallG);wallG.traverse(o=>o.geometry&&o.geomet
  facade();
  ceilG.visible=WH>=H&&mode==='walk'}
 /* ================= FACADE (from elevation A and the renders) ================= */
-const tileTex=gtex((g,N,R)=>{g.fillStyle='#7d6252';g.fillRect(0,0,N,N);const rows=16,h=N/rows;for(let r=0;r<rows;r++){for(let x=(r%2)*16;x<N;x+=32){g.fillStyle=hex2('#8a6c5a',.85+R()*.3);g.fillRect(x+1,r*h+1,30,h-2);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(x,r*h+h-3,32,3)}}},1);
+const tileTex=gtex((g,N,R)=>{g.fillStyle='#6f625a';g.fillRect(0,0,N,N);const rows=16,h=N/rows;for(let r=0;r<rows;r++){for(let x=(r%2)*16;x<N;x+=32){g.fillStyle=hex2('#857469',.85+R()*.3);g.fillRect(x+1,r*h+1,30,h-2);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(x,r*h+h-3,32,3)}}},1);
 const roofMat=new THREE.MeshStandardMaterial({map:tileTex,roughness:.75});tileTex.repeat.set(4,4);
 const trimMat=M('#7a4a2a',.55),cladMat=new THREE.MeshStandardMaterial({map:gtex(clad,1),roughness:.9}),frameW=M('#7a4a2a',.5);
 cladMat.map.repeat.set(1,1.5);
@@ -438,6 +442,8 @@ function facade(){if(WH<=H)return;
  /* courtyard front: tall ground window, arched window above (elevation A, W3A and W3C) */
  const cz=Z(893),cl=LOW-.3,wa=X(800),wb=X(948);
  panel('h',cz,X(768)-T/2,X(979)+T/2,cl,H2,[[wa,wb,cl+.3,2.5,0],[wa,wb,3.3,4.9,1]]);
+ /* warm wall lamps either side of the tall window, as in the renders */
+ for(const lx of[X(784),X(964)]){const lp=new THREE.Group(),bk=M('#2b2622',.5,.4);B(lp,.1,.22,.06,bk,0,0,0);const gl=new THREE.Mesh(new THREE.SphereGeometry(.05,12,8),new THREE.MeshStandardMaterial({color:'#ffe2b0',emissive:'#ffc36e',emissiveIntensity:2.2}));gl.position.set(0,.17,.08);lp.add(gl);lp.position.set(lx,1.9,cz+T/2+.03);wallG.add(lp)}
  win('h',cz,wa,wb,cl+.3,2.5,false,3,2);win('h',cz,wa,wb,3.3,4.9,true,3,1);
  cols.push({x0:X(768),x1:X(979),z0:cz-T/2,z1:cz+T/2});
  /* verandah: arches on the side and front, cornice above */
