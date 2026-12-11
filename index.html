@@ -248,13 +248,13 @@ const WALLS=[
  ['v',339,127,296],
  ['v',486,127,406,[{t:'d',a:220,b:285},{t:'w',a:315,b:395}]],
  ['v',760,127,492],
- ['v',1153,118,331,[{t:'o',a:267,b:331}]],['v',1153,331,397,[],{h:LOW+1.2}], /* open 900 to the utility, then a 1.2 m half wall */
+ ['v',1153,118,331,[{t:'o',a:267,b:331}]],['v',1153,331,397], /* 900 door opening to the utility, the rest is a closed full-height wall (Iris) */
  ['v',1300,258,397,[{t:'w',a:270,b:350}]],
  ['v',979,397,500],
  ['v',1108,397,620,[{t:'w',a:505,b:548,sill:1.2}]],
  /* patio: open on its east side, no wall (Iris) */
  ['v',979,620,953,[{t:'d',a:628,b:700},{t:'w',a:767,b:860,sill:.45}]],
- ['v',1300,620,850,[{t:'w',a:690,b:775}]],
+ ['v',1300,620,850] /* closed wall behind the study table (Iris) */,
  ['v',1191,850,953],
  /* living and dining are fully open (Iris removed the partition once the TV moved) */
  ['v',595,721,907,[{t:'d',a:780,b:860}]],
@@ -377,6 +377,7 @@ const ITEMS=[
  /* new items go at the end so older share links still open */
  {id:'tree',hide:1,n:'Courtyard tree',k:'plant',x:948,y:875,cs:'pot',s:1,sc:2.4},
  {id:'hutch',idea:1,n:'Green glass-front dresser',k:'hutch',x:752,y:517,r:0,cs:null},
+ {id:'deskshelf',n:'Shelf above the study table',k:'wshelf',x:1280,y:732,r:-90,w:1.27,d:.3,cs:'wood'},
 ];
 
 /* ================= SCENE ================= */
@@ -526,8 +527,11 @@ function facade(){if(WH<=H)return;
  B(wallG,X(778)-X(468),.22,Z(925)-Z(712),extMat,(X(468)+X(778))/2,H,(Z(712)+Z(925))/2);
  /* stone cladding beside the entrance */
  const cs=B(wallG,X(762)-X(604),2.9,.04,cladMat,(X(604)+X(762))/2,0,Z(907)+T/2+.02);cs.castShadow=false;
- /* tiled gable roofs: library front gable and the tall courtyard gable */
- gable(X(975),Z(690),X(1195),Z(960),H+.12,1.1);
+ /* tiled gable roof over the tall courtyard */
+ /* library: flat roof with a parapet (Iris; first floor plan shows it as a roof terrace) */
+ {const pm=extMat,pt=.12,ph=.9,y=H;for(const[a,b,c,d]of[[979,620,1300,850],[979,850,1191,953]])B(wallG,X(c)-X(a)+T,.2,Z(d)-Z(b)+T,pm,(X(a)+X(c))/2,y,(Z(b)+Z(d))/2);
+  const P=(x0,z0,x1,z1)=>B(wallG,Math.abs(x1-x0)+pt,ph,Math.abs(z1-z0)+pt,pm,(x0+x1)/2,y+.2,(z0+z1)/2);const e=T/2;
+  P(X(1300)+e,Z(620)-e,X(1300)+e,Z(850)+e);P(X(1191)+e,Z(850)+e,X(1300)+e,Z(850)+e);P(X(1191)+e,Z(850)+e,X(1191)+e,Z(953)+e);P(X(979)-e,Z(953)+e,X(1191)+e,Z(953)+e)}
  gable(X(762),Z(716),X(985),Z(898),H2,1.35);
  /* stair tower: drum continues up, banded eave and a tiled roof */
  const R=SCm.ro+T/2,dr=new THREE.Mesh(new THREE.CylinderGeometry(R,R,3.4,40,1,true,Math.PI,Math.PI),extMat);dr.material.side=THREE.DoubleSide;dr.position.set(SCm.x,H+1.7,SCm.z);dr.castShadow=true;wallG.add(dr);
@@ -676,6 +680,16 @@ const BUILD={
  dress:{st:['With mirror','Floating desk'],f:(it,st,c)=>{const g=new THREE.Group(),W=M(c,.55);if(st==='With mirror'){legs(g,1.1,.38,.72,W,.04,.02);B(g,1.2,.06,.4,W,0,.72,0);B(g,.7,.9,.02,new THREE.MeshStandardMaterial({color:'#dfe7ea',roughness:.05,metalness:.9}),0,.95,-.18)}else B(g,1.3,.2,.4,W,0,.65,0);
   C(g,.18,.18,.45,M(CT.fab,.9),0,0,.5);return g}},
  side:{st:['Drawer','Round'],f:(it,st,c)=>{const g=new THREE.Group(),W=M(c,.55);if(st==='Round')C(g,.22,.22,.52,W,0,0,0,24);else{B(g,.45,.5,.4,W);B(g,.36,.01,.01,black,0,.32,.2)}C(g,.04,.06,.25,brass,0,.52,0,10);C(g,.1,.15,.2,new THREE.MeshStandardMaterial({color:'#f2e6cf',emissive:'#ffcc88',emissiveIntensity:.5}),0,.75,0,16);return g}},
+ wshelf:{st:['Open shelves'],f:(it,st,c)=>{const g=new THREE.Group(),W=M(c,.55),w=it.w,d=it.d,y0=1.5,h=2.4;
+  /* one continuous unit bridging the two bookcases above the study table: three rows for artefacts, desk kept clear below (Iris) */
+  B(g,w,h-y0,.02,W,0,y0,-d/2+.01);B(g,.03,h-y0,d,W,-w/2+.015,y0,0);B(g,.03,h-y0,d,W,w/2-.015,y0,0);
+  const R=R0(77),vc=['#c9a43b','#2f4b5c','#b8743a','#e8e1d2','#3f5a3a','#7a2e2a'],br=M('#b08d57',.35,.8);
+  for(let k=0;k<4;k++){const y=y0+k*(h-y0)/3;B(g,w,.03,d,W,0,y-.015,0);if(k===3)break;let x=-w/2+.12;
+   while(x<w/2-.12){const t=R();if(t<.35){const r=.04+R()*.03,hh=.12+R()*.12;C(g,r,r*.8,hh,M(vc[R()*vc.length|0],.4),x,y+.015,0,14);x+=r*2+.12}
+    else if(t<.6){B(g,.18,.22,.02,br,x+.09,y+.015,-d/2+.06).rotation.x=-.12;x+=.3}
+    else if(t<.8){for(let b=0;b<4;b++)B(g,.03,.2+R()*.06,d*.6,M(vc[R()*vc.length|0],.8),x+b*.034,y+.015,0);x+=.22}
+    else{E(g,.06,.06,.06,br,x+.06,y+.075,0);x+=.22}}}
+  return g}},
  shelf:{st:['Open shelves','Glass doors'],f:(it,st,c)=>{const g=new THREE.Group(),W=M(c,.55),w=it.w,d=it.d,h=2.4;B(g,.03,h,d,W,-w/2+.015,0,0);B(g,.03,h,d,W,w/2-.015,0,0);B(g,w,.03,d,W,0,h-.03,0);B(g,w,.03,d,W,0,0,-0);B(g,w,h,.02,W,0,0,-d/2+.01);
   const R=R0(Math.round(it.x*it.y)),bc=['#7a2e2a','#2f4b5c','#d8c9a8','#3f5a3a','#b8743a','#222','#8c6b9e','#c9a43b','#e8e1d2','#5a6f80'];
   for(let k=1;k<6;k++){const y=k*h/6;B(g,w-.06,.025,d-.02,W,0,y,0);let x=-w/2+.05;while(x<w/2-.1){const bw=.025+R()*.035,bh=.18+R()*.14;if(R()<.12){x+=.08;continue}B(g,bw,bh,d*.7,M(bc[R()*bc.length|0],.8),x+bw/2,y-h/6+.04+.003,.02).castShadow=false;x+=bw+.004}}
