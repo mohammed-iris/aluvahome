@@ -396,13 +396,13 @@ const ITEMS=[
  {id:'bay',n:'Bay window seat',k:'bay',x:1004,y:813,r:90,w:1.25,cs:'fabric'},
  {id:'desk',n:'Study table',k:'desk',x:1269,y:732,r:-90,cs:'wood'},
  {id:'deskchair',n:'Study chair',k:'chair',x:1222,y:732,r:90,cs:'fabric'},
- {id:'readchair',n:'Reading chair',k:'arm',x:1148,y:906,r:225,s:1,cs:'fabric'},
+ {id:'readchair',n:'Reading chair',k:'arm',x:1138,y:892,r:225,s:1,cs:'fabric'},
  {id:'lamp',n:'Floor lamp',k:'lamp',x:1176,y:880,cs:'pot',s:0},
  {id:'patiochair',n:'Patio chair',k:'arm',x:1160,y:470,r:45,s:2,cs:'fabric'},
  {id:'console',n:'Foyer console',k:'console',x:680,y:884,r:180,cs:'wood'},
- {id:'pB',n:'Bedroom plant',k:'plant',x:615,y:380,cs:'pot',s:1},
+ {id:'pB',n:'Bedroom plant',k:'plant',x:640,y:368,cs:'pot',s:1},
  {id:'pP',hide:1,n:'Patio plant',k:'plant',x:1182,y:585,cs:'pot',s:0},
- {id:'pL',g:'plantsL',n:'Library plants',k:'plant',x:1165,y:858,cs:'pot',s:3},
+ {id:'pL',g:'plantsL',n:'Library plants',k:'plant',x:1160,y:852,cs:'pot',s:3},
  {id:'pL2',hide:1,g:'plantsL',n:'Library plants',k:'plant',x:1185,y:645,cs:'pot',s:3},
  ...[760,792,825,858].map((y,i)=>({id:'pC'+i,g:'plantsC',hide:1,n:'Courtyard plants',k:'plant',x:948,y,cs:'pot',s:0,sc:1.15})),
  {id:'pC4',g:'plantsC',hide:1,n:'Courtyard plants',k:'plant',x:885,y:875,cs:'pot',s:0,sc:1.3},
@@ -529,7 +529,7 @@ const skirtMat=M('#f6f3ee',.4);
 function doorKit(ax,c,a,b,base,head){if(WH<H)return;const h=ax==='h',tk=frameW,leaf=M('#7a4a2a',.45);
  for(const sd of[-1,1]){const off=c+sd*(T/2+.01);for(const[u,w]of[[a-.035,.07],[b+.035,.07]]){const m=new THREE.Mesh(new THREE.BoxGeometry(h?w:.02,head-base+.07,h?.02:w),tk);m.position.set(h?u:off,(base+head+.07)/2,h?off:u);wallG.add(m)}
   const hd=new THREE.Mesh(new THREE.BoxGeometry(h?b-a+.14:.02,.07,h?.02:b-a+.14),tk);hd.position.set(h?(a+b)/2:off,head+.035,h?off:(a+b)/2);wallG.add(hd)}
- const W=b-a-.02,g=new THREE.Group(),lf=new THREE.Mesh(new THREE.BoxGeometry(W,head-base-.02,.04),leaf);lf.position.set(W/2,(head-base)/2,0);lf.castShadow=true;g.add(lf);
+ const W=b-a-.02,g=new THREE.Group(),lf=new THREE.Mesh(new THREE.BoxGeometry(W,head-base-.02,.04),leaf);lf.position.set(W/2,(head-base)/2,0);lf.castShadow=true;lf.userData.leaf=1;g.add(lf);
  for(const y of[.25,.55])B(g,W-.16,(head-base)*.28,.006,M('#6a3f22',.5),W/2,(head-base)*y,.022);
  const kb=new THREE.Mesh(new THREE.BoxGeometry(.12,.02,.03),brass);kb.position.set(W-.08,1.0,.04);g.add(kb);const kb2=kb.clone();kb2.position.z=-.04;g.add(kb2);
  g.position.set(h?a+.01:c+T/2,base,h?c+T/2:a+.01);g.rotation.y=(h?0:-Math.PI/2)-1.1;wallG.add(g);
@@ -554,8 +554,6 @@ function dome(g,x,z,y){const d=new THREE.Mesh(new THREE.SphereGeometry(.17,20,8,
 function splitAC(g,x,z,y,rot){const a=new THREE.Group();B(a,.9,.3,.22,M('#f7f6f3',.35));B(a,.84,.02,.02,M('#cfcac2',.4),0,.04,.11);a.position.set(x,y,z);a.rotation.y=rot;g.add(a)}
 function lightsKit(){if(WH<H)return;const g=wallG,y=H;
  for(const[x,yy]of[[585,560],[826,612],[623,266],[1140,735]])fan(g,X(x),Z(yy),y);
- /* living fan sits in the stair void: long downrod from the first-floor ceiling */
- C(g,.014,.014,FL+FH-H-.02,steel,X(585),H,Z(560),8);
  for(const[x,yy]of[[412,212],[1226,328],[1043,443],[1043,555],[681,814],[536,818]])dome(g,X(x),Z(yy),y);
  splitAC(g,X(623),Z(127)+T/2+.12,LOW+2.45,0);splitAC(g,X(1300)-T/2-.12,Z(735),2.45,-Math.PI/2);
  /* wall clock on the dining wall by the wash area */
@@ -634,8 +632,9 @@ function facade(){if(WH<=H)return;
  const sf=new THREE.Mesh(new THREE.CircleGeometry(R+.55,40),M('#f4f1ea',.9));sf.rotation.x=Math.PI/2;sf.position.set(SCm.x,FL+FH-.01,SCm.z);wallG.add(sf);for(let i=0;i<40;i++){const a=i/40*6.283,tl=B(wallG,.06,.08,.5,trimMat,SCm.x+Math.sin(a)*(R+.28),FL+FH-.09,SCm.z+Math.cos(a)*(R+.28));tl.rotation.y=a}
  /* three teak windows on the stair drum, stepping up with the stair (render, Iris) */
  {const gm=new THREE.MeshPhysicalMaterial({color:'#9fb4bd',roughness:.08,metalness:.2}),R2=R+.012;
-  for(const[th,y0,y1,w]of[[1.36,4.4,5.5,.5],[1.56,1.85,2.95,.5],[1.8,.85,2.0,.45]]){const t=th*Math.PI,g=new THREE.Group(),Rw=y1<=H?SCm.ro+T+.015:R2;B(g,w+.1,y1-y0+.1,.05,frameW,0,y0-.05,0);B(g,w-.04,y1-y0-.04,.055,gm,0,y0+.02,0);B(g,.03,y1-y0-.04,.06,frameW,0,y0+.02,0);B(g,w+.16,.05,.12,extMat,0,y0-.1,.03);
-   g.position.set(SCm.x+Math.sin(t)*Rw,0,SCm.z+Math.cos(t)*Rw);g.rotation.y=t;wallG.add(g)}}
+  for(const[th,y0,y1,w]of[[1.36,4.4,5.5,.5],[1.56,1.85,2.95,.5],[1.8,1.15,2.2,.45]]){const t=th*Math.PI,g=new THREE.Group(),Rw=y1<=H?SCm.ro+T+.015:R2;B(g,w+.1,y1-y0+.1,.05,frameW,0,y0-.05,0);B(g,w-.04,y1-y0-.04,.055,gm,0,y0+.02,0);B(g,.03,y1-y0-.04,.06,frameW,0,y0+.02,0);B(g,w+.16,.05,.12,extMat,0,y0-.1,.03);
+   g.position.set(SCm.x+Math.sin(t)*Rw,0,SCm.z+Math.cos(t)*Rw);g.rotation.y=t;wallG.add(g);
+   /* same window seen from the stair side */const gi=new THREE.Group();B(gi,w+.1,y1-y0+.1,.03,frameW,0,y0-.05,0);B(gi,w-.04,y1-y0-.04,.035,gm,0,y0+.02,0);const Ri=SCm.ro-.04;gi.position.set(SCm.x+Math.sin(t)*Ri,0,SCm.z+Math.cos(t)*Ri);gi.rotation.y=t+Math.PI;wallG.add(gi)}}
  /* exterior lights as in the renders: recessed downlights in soffits, sconces by doors and arched windows */
  {const dl=new THREE.MeshStandardMaterial({color:'#fff4dc',emissive:'#ffdca0',emissiveIntensity:2.4}),sc=new THREE.MeshStandardMaterial({color:'#ffe2b0',emissive:'#ffc36e',emissiveIntensity:2.2}),bk=M('#2b2622',.5,.4);
   const down=(x,y,z)=>{const d=new THREE.Mesh(new THREE.CircleGeometry(.055,16),dl);d.rotation.x=Math.PI/2;d.position.set(x,y,z);wallG.add(d)};
@@ -653,12 +652,12 @@ const FL=H+.15,FH=3.0,fy=y=>111+(y-111)*1.024;
 const FROOMS=[
  {n:'Toilet ',r:[[351,120,501,287]],z:'bath'},
  {n:'Bedroom 1',r:[[501,120,767,390],[767,300,832,390]],z:'bedroom'},
- {n:'Upper foyer',r:[[497,390,767,479],[497,479,697,697]],z:'living'},
- {n:'Bedroom 2',r:[[697,479,985,697],[779,697,978,737]],z:'bedroom'},
+ {n:'Upper foyer',r:[[497,390,767,479],[497,479,697,703]],z:'living'},
+ {n:'Bedroom 2',r:[[697,479,985,703],[779,703,978,737]],z:'bedroom'},
  {n:'Toilet 2',r:[[986,244,1109,479]],z:'bath'},
  {n:'Dress',r:[[986,479,1109,602]],z:'bedroom'},
  {n:'Terrace',r:[[767,114,986,300],[832,300,986,479],[767,390,832,479],[976,104,1162,244],[1109,177,1300,380]],z:'outdoor',open:1},
- {n:'Balcony',r:[[497,697,772,889]],z:'outdoor',open:1}];
+ {n:'Balcony',r:[[497,703,772,889]],z:'outdoor',open:1}];
 const FFW=[
  ['h',120,342,776,[{t:'w',a:444,b:485,sill:1.5,head:2.1},{t:'w',a:571,b:738}]],
  ['v',351,120,287],['h',287,342,501],['v',501,120,287,[{t:'d',a:228,b:279}]],
@@ -671,11 +670,11 @@ const FFW=[
  ['v',1109,244,602,[{t:'w',a:350,b:392,sill:1.5,head:2.1},{t:'w',a:487,b:530,sill:1.2}]],
  ['h',602,986,1109],['v',986,550,602],
  ['v',985,602,745,[{t:'w',a:612,b:672}]],
- ['v',697,479,697,[{t:'d',a:627,b:685}]],
- ['h',697,497,779,[{t:'d',a:569,b:632}]],
+ ['v',697,479,703,[{t:'d',a:627,b:685}]],
+ ['h',703,497,779,[{t:'d',a:569,b:632}]], /* 6 px south of the drawing so the stair's top tread lands at full width */
  ['h',737,779,978,[{t:'w',a:782,b:975,sill:.45}]], /* bay window glazing over the courtyard void */
  /* parapets, 1 m */
- ['v',492,697,889,[],{h:.15}],['h',889,492,772,[],{h:.15}],
+ ['v',492,703,889,[],{h:.15}],['h',889,492,772,[],{h:.15}],
  ['h',114,776,976,[],{h:1}],['v',976,104,114,[],{h:1}],['h',104,976,1162,[],{h:1}],['v',1162,104,177,[],{h:1}],['h',177,1162,1300,[],{h:1}],['v',1300,177,380,[],{h:1}],['h',380,1109,1300,[],{h:1}]];
 const ffPaint=M('#f2ede4',.95);ffPaint.map=PLASTER;
 function ffRoomAt(x,z){for(const R of FROOMS)for(const q of R.r)if(x>X(q[0])&&x<X(q[2])&&z>Z(fy(q[1]))&&z<Z(fy(q[3])))return R;return null}
@@ -686,13 +685,14 @@ function ffBuild(){const full=WH>H;if(FLV===0&&!full)return;const cut=full?99:1.
   const mats=h?[extMat,extMat,extMat,extMat,pm(mid,c+o),pm(mid,c-o)]:[pm(c+o,mid),pm(c-o,mid),extMat,extMat,extMat,extMat];
   const m=new THREE.Mesh(new THREE.BoxGeometry(h?L:T,y1-y0,h?T:L),mats);m.position.set(h?mid:c,(y0+y1)/2,h?c:mid);m.castShadow=m.receiveShadow=true;G.add(m)};
  /* slabs and floors */
- {const Rv=SCm.ro,cx=SCm.x,cz=SCm.z,xw=X(497),zb=Z(fy(697)),a0=Math.asin(Math.max(-1,Math.min(1,(zb-cz)/Rv))),a1=-Math.acos(Math.max(-1,Math.min(1,(xw-cx)/Rv)));
-  /* outline in world x and -z: L-shaped foyer with the arc cut into its west side */
-  const pts=[[xw,Z(fy(390))],[X(767),Z(fy(390))],[X(767),Z(fy(479))],[X(697),Z(fy(479))],[X(697),zb]],arc=[];for(let i=0;i<=40;i++){const a=a0+(a1-a0)*i/40;arc.push([cx+Math.cos(a)*Rv,cz+Math.sin(a)*Rv])}
+ {const Rv=SCm.ri,cx=SCm.x,cz=SCm.z,zb=Z(fy(703)),zt=cz-SCm.ro;
+  /* outline in world x and -z: foyer floor reaches the stair centre line over the outer ring; only the inner circle stays open (Iris) */
+  const pts=[[cx,zt],[X(497),zt],[X(497),Z(fy(390))],[X(767),Z(fy(390))],[X(767),Z(fy(479))],[X(697),Z(fy(479))],[X(697),zb],[cx,zb]],arc=[];for(let i=0;i<=40;i++){const a=Math.PI/2-Math.PI*i/40;arc.push([cx+Math.cos(a)*Rv,cz+Math.sin(a)*Rv])}
+  arc.push([cx,zt]);
   const sh=new THREE.Shape(pts.concat(arc).map(([x,z])=>new THREE.Vector2(x,-z)));
   const f=new THREE.Mesh(new THREE.ShapeGeometry(sh,4),zm.living.floor);f.rotation.x=-Math.PI/2;f.position.y=FL-.018;f.receiveShadow=true;G.add(f);
   const sl=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:.18,bevelEnabled:false}),extMat);sl.rotation.x=-Math.PI/2;sl.position.y=FL-.2;G.add(sl);
-  const tk=M('#8a5a32',.5),bl=M('#2b2622',.5,.4);for(let i=0;i<arc.length;i++){const[x,z]=arc[i];if(i%2===0)B(G,.018,.92,.018,bl,x,FL,z);if(i){const[px,pz]=arc[i-1],L=Math.hypot(x-px,z-pz),r=B(G,L+.01,.05,.07,tk,(x+px)/2,FL+.92,(z+pz)/2);r.rotation.y=-Math.atan2(z-pz,x-px)}}}
+  const tk=M('#8a5a32',.5),bl=M('#2b2622',.5,.4);arc.pop();arc.push([cx,cz-SCm.ri-.5],[cx,zt+.02]);for(let i=0;i<arc.length;i++){const[x,z]=arc[i];if(i%2===0)B(G,.018,.92,.018,bl,x,FL,z);if(i){const[px,pz]=arc[i-1],L=Math.hypot(x-px,z-pz),r=B(G,L+.01,.05,.07,tk,(x+px)/2,FL+.92,(z+pz)/2);r.rotation.y=-Math.atan2(z-pz,x-px)}}}
  for(const R of FROOMS)for(const q of R.r){if(R.n==='Upper foyer')continue;const x0=X(q[0]),x1=X(q[2]),z0=Z(fy(q[1])),z1=Z(fy(q[3]));
   const sl=B(G,x1-x0+.02,.18,z1-z0+.02,extMat,(x0+x1)/2,FL-.2,(z0+z1)/2);sl.castShadow=false;
   const f=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,z1-z0),zm[R.z].floor);f.rotation.x=-Math.PI/2;f.position.set((x0+x1)/2,FL-.018,(z0+z1)/2);f.receiveShadow=true;
@@ -724,7 +724,7 @@ function ffBuild(){const full=WH>H;if(FLV===0&&!full)return;const cut=full?99:1.
   /* banded white cornice round the first-floor walls, as in the renders */
   for(const[a,b,c,d]of[[351,120,501,287],[497,120,767,479],[497,479,985,697],[986,244,1109,602]]){const x0=X(a)-T/2,x1=X(c)+T/2,z0=Z(fy(b))-T/2,z1=Z(fy(d))+T/2;B(G,x1-x0+.12,.14,z1-z0+.12,sof,(x0+x1)/2,FL-.32,(z0+z1)/2).castShadow=false}
   /* front balcony: square columns carrying a flat roof slab with a moulded cornice, metal railing */
-  const bx0=X(497)-T/2,bx1=X(772)+T/2,bz0=Z(fy(697)),bz1=Z(fy(889))+T/2,col=M('#f4f1ea',.6);
+  const bx0=X(497)-T/2,bx1=X(772)+T/2,bz0=Z(fy(703)),bz1=Z(fy(889))+T/2,col=M('#f4f1ea',.6);
   for(const x of[bx0+.15,bx1-.15])B(G,.3,FH-.3,.3,col,x,FL,bz1-.15);
   B(G,bx1-bx0+.5,.18,bz1-bz0+.45,col,(bx0+bx1)/2,FL+FH-.3,(bz0+bz1)/2+.2);B(G,bx1-bx0+.62,.1,bz1-bz0+.55,col,(bx0+bx1)/2,FL+FH-.12,(bz0+bz1)/2+.22);
   {const dl=new THREE.MeshStandardMaterial({color:'#fff4dc',emissive:'#ffdca0',emissiveIntensity:2.4}),sc=new THREE.MeshStandardMaterial({color:'#ffe2b0',emissive:'#ffc36e',emissiveIntensity:2.2}),bk=M('#2b2622',.5,.4);
@@ -734,7 +734,7 @@ function ffBuild(){const full=WH>H;if(FLV===0&&!full)return;const cut=full?99:1.
  /* furniture */
  const put=(k,it,st,col,x,y,r=0)=>{const b=BUILD[k],g=b.f(it,st,col);g.position.set(X(x),FL,Z(fy(y)));g.rotation.y=r*Math.PI/180;G.add(g)};
  const fab=SETS.fabric[(LOOKS[st.th]||{}).fab||0][1],wood=CT.wood;
- put('bed',{x:687,y:248},'Upholstered',fab,687,248,-90);put('ward',{w:1.35},'Sliding',wood,526,176,90);put('dress',{},'With mirror',wood,805,345,-90);
+ put('bed',{x:687,y:248},'Upholstered',fab,687,248,-90);put('ward',{w:1.35},'Sliding',wood,531,176,90);put('dress',{},'With mirror',wood,805,345,-90);
  put('bed',{x:858,y:560},'Upholstered',fab,858,560,0);put('ward',{w:1.9},'Sliding',wood,729,556,90);put('ward',{w:1.45},'Hinged',wood,1047,571,180);
  put('bay',{w:2.7},'With bolsters',fab,878,717,0);
  {const wm=new THREE.Group();B(wm,.6,.85,.6,white);const d=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.03,24),M('#9aa3a8',.2,.5));d.rotation.x=Math.PI/2;d.position.set(0,.45,.31);wm.add(d);wm.position.set(X(939),FL,Z(fy(426)));G.add(wm)}
@@ -745,7 +745,7 @@ function ffBuild(){const full=WH>H;if(FLV===0&&!full)return;const cut=full?99:1.
  put('arm',{x:600,y:820},'Cane',fab,600,820,180);put('arm',{x:670,y:820},'Cane',fab,670,820,180)}
 /* ceilings for walk mode */
 const ceilG=new THREE.Group();scene.add(ceilG);
-{const cm=M('#fbfaf7',.95);cm.emissive.set('#f3efe8');cm.emissiveIntensity=.18;cm.side=THREE.DoubleSide;for(const q of RECTS){if(q.room.open&&q.room.n!=='Courtyard')continue;let gm=new THREE.PlaneGeometry(q.x1-q.x0,q.z1-q.z0);if(q.room.n==='Living room'){const sh=new THREE.Shape([[q.x0,q.z0],[q.x1,q.z0],[q.x1,q.z1],[q.x0,q.z1]].map(([x,z])=>new THREE.Vector2(x-(q.x0+q.x1)/2,z-(q.z0+q.z1)/2))),hp=[];const xw=q.x0+.01;for(let i=0;i<=40;i++){const a=-Math.PI/2+Math.PI*i/40,x=Math.max(xw,SCm.x+Math.cos(a)*SCm.ro),z=Math.min(q.z1-.01,SCm.z+Math.sin(a)*SCm.ro);hp.push(new THREE.Vector2(x-(q.x0+q.x1)/2,z-(q.z0+q.z1)/2))}sh.holes.push(new THREE.Path(hp));gm=new THREE.ShapeGeometry(sh,4)}const m=new THREE.Mesh(gm,cm);m.rotation.x=Math.PI/2;m.position.set((q.x0+q.x1)/2,q.room.n==='Courtyard'?H2:H,(q.z0+q.z1)/2);ceilG.add(m)}}
+{const cm=M('#fbfaf7',.95);cm.emissive.set('#f3efe8');cm.emissiveIntensity=.18;cm.side=THREE.DoubleSide;for(const q of RECTS){if(q.room.open&&q.room.n!=='Courtyard')continue;let gm=new THREE.PlaneGeometry(q.x1-q.x0,q.z1-q.z0);if(q.room.n==='Living room'){const sh=new THREE.Shape([[q.x0,q.z0],[q.x1,q.z0],[q.x1,q.z1],[q.x0,q.z1]].map(([x,z])=>new THREE.Vector2(x-(q.x0+q.x1)/2,z-(q.z0+q.z1)/2))),hp=[];const xw=q.x0+.01;for(let i=0;i<=40;i++){const a=-Math.PI/2+Math.PI*i/40,x=Math.max(xw,SCm.x+Math.cos(a)*SCm.ri),z=Math.min(q.z1-.01,SCm.z+Math.sin(a)*SCm.ri);hp.push(new THREE.Vector2(x-(q.x0+q.x1)/2,z-(q.z0+q.z1)/2))}sh.holes.push(new THREE.Path(hp));gm=new THREE.ShapeGeometry(sh,4)}const m=new THREE.Mesh(gm,cm);m.rotation.x=Math.PI/2;m.position.set((q.x0+q.x1)/2,q.room.n==='Courtyard'?H2:H,(q.z0+q.z1)/2);ceilG.add(m)}}
 
 /* --- stair --- */
 {const g=new THREE.Group(),n=17,tm=M('#8a6a4a',.6);for(let i=0;i<n;i++){const a=Math.PI/2+(i+.5)*Math.PI/n,rm=(SCm.ri+SCm.ro)/2,len=SCm.ro-SCm.ri,w=rm*Math.PI/n+.04;
