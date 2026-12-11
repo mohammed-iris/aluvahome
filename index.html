@@ -342,12 +342,12 @@ const LOOKS=[
 /* x,y px; r = facing in degrees (0 faces south/down the plan, 90 east, 180 north, -90 west). g = shared style group */
 const ITEMS=[
  {id:'sofaC',n:'Stair-side sofa',k:'sofa',x:452,y:565,r:90,w:1.5,s:4,cs:'fabric'},
- {id:'sofaT',n:'Sofa',k:'sofa',x:560,y:512,r:0,w:1.5,s:1,cs:'fabric'},
+ {id:'sofaT',n:'Sofa',k:'sofa',x:648,y:578,r:-90,w:1.5,s:1,cs:'fabric'},
  {id:'arm1',g:'arms',n:'Armchairs',k:'arm',x:535,y:640,r:180,cs:'fabric'},
  {id:'arm2',g:'arms',n:'Armchairs',k:'arm',x:594,y:640,r:180,cs:'fabric'},
- {id:'ctab',n:'Coffee table',k:'ctable',x:540,y:578,cs:'wood'},
- {id:'rug',n:'Rug',k:'rug',x:535,y:585,cs:'fabric'},
- {id:'tv',n:'TV and console',k:'tv',x:670,y:606,r:-90,cs:'wood'},
+ {id:'ctab',n:'Coffee table',k:'ctable',x:560,y:575,cs:'wood'},
+ {id:'rug',n:'Rug',k:'rug',x:560,y:580,cs:'fabric'},
+ {id:'tv',n:'TV and console',k:'tv',x:585,y:434,r:0,cs:'wood'},
  {id:'dining',n:'Dining set',k:'dining',x:826,y:612,cs:'wood'},
  {id:'island',n:'Breakfast table',k:'island',x:966,y:287,cs:null},
  {id:'stools',n:'Bar stools',k:'stools',x:966,y:323,r:180,cs:'fabric'},
@@ -591,6 +591,9 @@ const pend=[];{for(const dx of[-.65,0,.65]){const x=X(KX(680))+dx,z=Z(KY(576));C
   const cap=new THREE.Mesh(new THREE.ConeGeometry(.2,.14,4),brass);cap.rotation.y=Math.PI/4;cap.position.y=.43;L.add(cap);C(L,.02,.02,.06,brass,0,.48,0);E(L,.035,.05,.035,bulb,0,.17,0);
   L.position.set(x,1.55,z);ideaG.add(L)}
  const pl=new THREE.PointLight('#ffcf94',4,6,1.6);pl.position.set(X(KX(680)),1.75+LOW,Z(KY(576)));scene.add(pl);pend.push(pl)}
+/* living room TV wall: full-height wooden panel, 3 in (76 mm) thick, on the bedroom-side wall (Iris's marked-up plan) */
+{const x0=X(510),x1=X(661),zf=Z(406)+T/2,pm=new THREE.MeshStandardMaterial({color:'#8a5a34',map:GRAIN,roughness:.5});B(fixG,x1-x0,H-LOW,.076,pm,(x0+x1)/2,0,zf+.038);
+ for(let i=1;i<6;i++)B(fixG,.006,H-LOW,.08,M('#5a3a22',.6),x0+(x1-x0)*i/6,0,zf+.038)}
 /* bathrooms */
 function wc(x,y,r){const g=new THREE.Group();const b=C(g,.17,.2,.4,white,0,0,.05);b.scale.z=1.35;B(g,.4,.38,.16,white,0,.35,-.24);g.position.set(X(x),0,Z(y));g.rotation.y=r*Math.PI/180;fixG.add(g)}
 function vanity(x,y,r,w){const g=new THREE.Group();B(g,w,.55,.48,cabMat,0,.25,0);B(g,w+.02,.04,.5,topMat,0,.8,0);const bs=C(g,.17,.15,.1,white,0,.84,.02,24);bs.scale.z=.75;B(g,w*.8,.7,.02,new THREE.MeshStandardMaterial({color:'#dfe7ea',roughness:.05,metalness:.9}),0,1.15,-.24);g.position.set(X(x),0,Z(y));g.rotation.y=r*Math.PI/180;fixG.add(g)}
