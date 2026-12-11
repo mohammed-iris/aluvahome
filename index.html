@@ -492,12 +492,30 @@ function doorKit(ax,c,a,b,base,head){if(WH<H)return;const h=ax==='h',tk=frameW,l
  const W=b-a-.02,g=new THREE.Group(),lf=new THREE.Mesh(new THREE.BoxGeometry(W,head-base-.02,.04),leaf);lf.position.set(W/2,(head-base)/2,0);lf.castShadow=true;g.add(lf);
  for(const y of[.25,.55])B(g,W-.16,(head-base)*.28,.006,M('#6a3f22',.5),W/2,(head-base)*y,.022);
  const kb=new THREE.Mesh(new THREE.BoxGeometry(.12,.02,.03),brass);kb.position.set(W-.08,1.0,.04);g.add(kb);const kb2=kb.clone();kb2.position.z=-.04;g.add(kb2);
- g.position.set(h?a+.01:c+T/2,base,h?c+T/2:a+.01);g.rotation.y=(h?0:-Math.PI/2)-1.1;wallG.add(g)}
+ g.position.set(h?a+.01:c+T/2,base,h?c+T/2:a+.01);g.rotation.y=(h?0:-Math.PI/2)-1.1;wallG.add(g);
+ for(const sd of[-1,1]){const off=c+sd*(T/2+.006),u=b+.2;const sp=new THREE.Mesh(new THREE.BoxGeometry(h?.14:.012,.09,h?.012:.14),plateMat);sp.position.set(h?u:off,base+1.2,h?off:u);wallG.add(sp);
+  for(const k of[-.035,0,.035]){const sw=new THREE.Mesh(new THREE.BoxGeometry(h?.022:.02,.04,h?.02:.022),M('#dcd8d0',.4));sw.position.set(h?u+k:off+sd*.008,base+1.2,h?off+sd*.008:u+k);wallG.add(sw)}}}
+const plateMat=M('#fbfaf7',.3);
 function winKit(ax,c,a,b,y0,y1){if(WH<H)return;const h=ax==='h',tk=frameW;
  for(const u of[a+.025,b-.025]){const m=new THREE.Mesh(new THREE.BoxGeometry(h?.05:.09,y1-y0,h?.09:.05),tk);m.position.set(h?u:c,(y0+y1)/2,h?c:u);wallG.add(m)}
  const hd=new THREE.Mesh(new THREE.BoxGeometry(h?b-a:.09,.05,h?.09:b-a),tk);hd.position.set(h?(a+b)/2:c,y1-.025,h?c:(a+b)/2);wallG.add(hd);
  const mu=new THREE.Mesh(new THREE.BoxGeometry(h?.035:.05,y1-y0,h?.05:.035),tk);mu.position.set(h?(a+b)/2:c,(y0+y1)/2,h?c:(a+b)/2);wallG.add(mu);
  for(const sd of[-1,1]){const sl=new THREE.Mesh(new THREE.BoxGeometry(h?b-a+.1:.06,.03,h?.06:b-a+.1),M('#e9e4da',.35));sl.position.set(h?(a+b)/2:c+sd*(T/2+.02),y0-.015,h?c+sd*(T/2+.02):(a+b)/2);wallG.add(sl)}}
+/* ceiling fans (it's Kerala), flush ceiling lights, a wall clock and split ACs; only with full walls / walk */
+function fan(g,x,z,y,dk){const m=M(dk?'#3a2c22':'#f1ede6',.4),bl=M('#8a5a34',.5);const f=new THREE.Group();C(f,.012,.012,.32,steel,0,-.32,0);C(f,.11,.13,.12,m,0,-.44,0);
+ for(let i=0;i<3;i++){const b=new THREE.Mesh(new THREE.BoxGeometry(.55,.012,.12),bl);const a=i*2.094;b.position.set(Math.cos(a)*.38,-.4,Math.sin(a)*.38);b.rotation.y=-a;b.castShadow=false;f.add(b)}
+ const gl=new THREE.Mesh(new THREE.SphereGeometry(.09,16,8,0,Math.PI*2,Math.PI/2,Math.PI/2),new THREE.MeshStandardMaterial({color:'#fff6e6',emissive:'#ffe7bf',emissiveIntensity:.8}));gl.position.y=-.5;f.add(gl);f.position.set(x,y,z);g.add(f)}
+function dome(g,x,z,y){const d=new THREE.Mesh(new THREE.SphereGeometry(.17,20,8,0,Math.PI*2,Math.PI/2,Math.PI/2),new THREE.MeshStandardMaterial({color:'#fffaf0',emissive:'#ffe9c4',emissiveIntensity:.9}));d.position.set(x,y-.005,z);g.add(d);const r=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.02,20),brass);r.position.set(x,y-.01,z);g.add(r)}
+function splitAC(g,x,z,y,rot){const a=new THREE.Group();B(a,.9,.3,.22,M('#f7f6f3',.35));B(a,.84,.02,.02,M('#cfcac2',.4),0,.04,.11);a.position.set(x,y,z);a.rotation.y=rot;g.add(a)}
+function lightsKit(){if(WH<H)return;const g=wallG,y=H;
+ for(const[x,yy]of[[585,560],[826,612],[623,266],[1140,735]])fan(g,X(x),Z(yy),y);
+ for(const[x,yy]of[[412,212],[1226,328],[1043,443],[1043,555],[681,814],[536,818]])dome(g,X(x),Z(yy),y);
+ splitAC(g,X(623),Z(127)+T/2+.12,LOW+2.45,0);splitAC(g,X(1300)-T/2-.12,Z(735),2.45,-Math.PI/2);
+ /* wall clock on the dining wall by the wash area */
+ {const c=new THREE.Group(),r=.21;const rim=new THREE.Mesh(new THREE.TorusGeometry(r,.02,10,40),brass);c.add(rim);const fc=new THREE.Mesh(new THREE.CircleGeometry(r,40),M('#fbf8f1',.5));c.add(fc);
+  for(let i=0;i<12;i++){const t=new THREE.Mesh(new THREE.BoxGeometry(.01,.035,.004),black);const a=i*Math.PI/6;t.position.set(Math.sin(a)*(r-.03),Math.cos(a)*(r-.03),.005);t.rotation.z=-a;c.add(t)}
+  const hh=new THREE.Mesh(new THREE.BoxGeometry(.012,.11,.004),black);hh.position.set(.03,.045,.008);hh.rotation.z=-.6;c.add(hh);const mh=new THREE.Mesh(new THREE.BoxGeometry(.008,.16,.004),black);mh.position.set(-.05,.055,.01);mh.rotation.z=.75;c.add(mh);
+  c.position.set(X(979)-T/2-.03,LOW+2.15,Z(545));c.rotation.y=-Math.PI/2;g.add(c)}}
 function glass(ax,c,a,b,y0,y1,block){y1=Math.min(y1,WH);if(y1<=y0)return;const h=ax==='h',L=b-a,mid=(a+b)/2;const m=new THREE.Mesh(new THREE.BoxGeometry(h?L:.02,y1-y0,h?.02:L),glassMat);m.position.set(h?mid:c,(y0+y1)/2,h?c:mid);wallG.add(m);
  const f=new THREE.Mesh(new THREE.BoxGeometry(h?L:.06,.05,h?.06:L),frameMat);f.position.set(h?mid:c,y0+.025,h?c:mid);wallG.add(f);
 if(block)cols.push(h?{x0:a,x1:b,z0:c-.05,z1:c+.05}:{x0:c-.05,x1:c+.05,z0:a,z1:b})}
@@ -515,7 +533,7 @@ function buildWalls(){scene.remove(wallG);wallG.traverse(o=>o.geometry&&o.geomet
   const L=Math.hypot(p1[0]-p0[0],p1[1]-p0[1])+.02,m=new THREE.Mesh(new THREE.BoxGeometry(L,Math.min(H,WH)-LOW,T),[extMat,extMat,extMat,extMat,extMat,zm.living.paint]);
   m.position.set((p0[0]+p1[0])/2,(Math.min(H,WH)+LOW)/2,(p0[1]+p1[1])/2);m.rotation.y=-Math.atan2(p1[1]-p0[1],p1[0]-p0[0]);m.castShadow=m.receiveShadow=true;wallG.add(m)}
  /* verandah column */
- facade();ffBuild();
+ facade();ffBuild();lightsKit();
  ceilG.visible=WH>=H&&mode==='walk'&&!FLV}
 /* ================= FACADE (from elevation A and the renders) ================= */
 const tileTex=gtex((g,N,R)=>{g.fillStyle='#6f625a';g.fillRect(0,0,N,N);const rows=16,h=N/rows;for(let r=0;r<rows;r++){for(let x=(r%2)*16;x<N;x+=32){g.fillStyle=hex2('#857469',.85+R()*.3);g.fillRect(x+1,r*h+1,30,h-2);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(x,r*h+h-3,32,3)}}},1);
@@ -644,12 +662,12 @@ const ceilG=new THREE.Group();scene.add(ceilG);
 /* concealed storage under the stair, following its rise along the curved wall: half-height open shelves at the low end,
    then full-depth cabinets with flush doors for the electrical DB, ONU/network rack, inverter and batteries (Iris) */
 {const g=new THREE.Group(),n=17,k=(H-LOW)/H,ro=SCm.ro-.02,dp=.6,ri=ro-dp,rm=(ro+ri)/2,body=M('#efe9df',.6),wd=M('#8a6a4a',.55),gap=M('#2a2420',.8),sh=M('#8a6a4a',.6);
- for(let i=2;i<n;i++){const a=Math.PI/2+(i+.5)*Math.PI/n,top=Math.min((i+1)*.176*k-.05*k-.04,2.1),w=rm*Math.PI/n+.012;if(top<.35)continue;
+ for(let i=2;i<n;i++){const a=Math.PI/2+(i+.5)*Math.PI/n,top=Math.min((i+1)*.176*k-.05*k-.04,1.05) /* half height all round (Iris) */,w=rm*Math.PI/n+.012;if(top<.35)continue;
   const cx=SCm.x+Math.cos(a)*rm,cz=SCm.z-Math.sin(a)*rm,c=new THREE.Group();c.position.set(cx,LOW,cz);c.rotation.y=a;g.add(c);
   if(i<6){/* low end: half shelves, open */B(c,dp,.03,w,sh,0,0,0);B(c,dp,.025,w,sh,0,top-.025,0);for(const y of[top*.5])B(c,dp-.04,.025,w-.01,sh,0,y,0);B(c,.02,top,w,body,dp/2-.01,0,0);continue}
   /* cabinets: body, flush door facing the room (inner face, -x local), thin shadow gaps and a slim pull */
   B(c,dp,top,w,body,0,0,0);B(c,.006,top-.06,.008,gap,-dp/2-.003,.03,w/2-.004);
-  if(i%3===0)B(c,.012,.32,.016,brass,-dp/2-.01,Math.min(top-.5,1.05),0);
+  if(i%2===0)B(c,.18,.012,.016,brass,-dp/2-.01,top-.12,0);
   B(c,dp+.01,.03,w,wd,0,top-.002,0)}
  scene.add(g)}
 
