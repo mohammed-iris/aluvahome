@@ -74,9 +74,20 @@ body.walk #hint{display:block}
  body.walk #hint{top:auto;bottom:calc(150px);display:none}
  #pad{bottom:110px;grid-template:repeat(3,46px)/repeat(3,46px)}
 }
+#photo{position:fixed;left:50%;top:14px;transform:translateX(-50%);display:none;gap:8px;align-items:center;padding:8px 8px 8px 16px;z-index:6;max-width:calc(100vw - 28px);flex-wrap:wrap}
+body.photo #photo{display:flex}body.photo #bar,body.photo #panel,body.photo header,body.photo #pad,body.photo #hint,body.photo #labels{display:none!important}
+#photo .meter{width:120px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}#photo .meter i{display:block;height:100%;width:0;background:var(--acc)}
+#pmsg{font-size:13px;font-weight:600;min-width:150px}
+#sug{position:fixed;inset:0;display:none;place-items:center;z-index:7;background:rgba(0,0,0,.35);padding:12px}
+#sug.on{display:grid}#sug .card{width:min(460px,100%);padding:16px 18px;display:grid;gap:10px}
+#sug h2{margin:0;font-size:18px}#sug p{margin:0;color:var(--mute);font-size:13px}
+#sug textarea,#sug input{font:16px/1.4 inherit;font-family:inherit;color:var(--ink);background:light-dark(#fff,#24211f);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+#sug textarea{min-height:120px;resize:vertical}
+#sug .row{display:flex;flex-wrap:wrap;gap:6px}#sug a.b{display:inline-flex;align-items:center;text-decoration:none}
+#sug a.wa{background:#1f8f4e;color:#fff;border-color:#1f8f4e}
 @media (prefers-reduced-motion:reduce){#toast{transition:none}}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.8.3/build/index.module.js","three-gpu-pathtracer":"https://cdn.jsdelivr.net/npm/three-gpu-pathtracer@0.0.23/build/index.module.js"}}</script>
 </head>
 <body>
 <div id="loading">Loading the house…</div>
@@ -97,10 +108,22 @@ body.walk #hint{display:block}
  <select class="b" id="goto" aria-label="Go to room"><option value="">Go to room…</option></select>
  <button class="b" id="tWalls" aria-pressed="false" title="Show full-height walls">Full walls</button>
  <button class="b" id="tPanel" aria-pressed="true">Design</button>
+ <button class="b" id="render" title="Build a photo-quality still of this view">Render photo</button>
  <button class="b" id="hq" aria-pressed="false" title="Higher quality lighting; turn off if it feels slow">HD</button>
+ <button class="b" id="suggest">Suggest a change</button>
  <button class="b" id="share">Copy link</button>
 </nav>
 <div id="pad" aria-label="Walk controls"><span></span><button data-k="f" aria-label="Forward">▲</button><span></span><button data-k="l" aria-label="Turn left">◀</button><button data-k="b" aria-label="Back">▼</button><button data-k="r" aria-label="Turn right">▶</button></div>
+<div id="photo" class="card" role="status"><span id="pmsg">Preparing…</span><span class="meter"><i id="pbar"></i></span><button class="b" id="psave">Save image</button><button class="b" id="pclose">Back to model</button></div>
+<div id="sug" role="dialog" aria-modal="true" aria-labelledby="sugT"><div class="card">
+ <h2 id="sugT">Suggest a change</h2><p id="sugCtx"></p>
+ <label for="sugTxt" class="cur">What would you change?</label>
+ <textarea id="sugTxt" placeholder="For example: make the kitchen cabinets lighter, and add a second armchair in the library."></textarea>
+ <input id="sugName" placeholder="Your name (optional)" aria-label="Your name">
+ <div class="row"><a class="b wa" id="sugGh" href="#" target="_blank" rel="noopener">Send to Claude</a><a class="b" id="sugWa" href="#" target="_blank" rel="noopener">WhatsApp</a><button class="b" id="sugCopy">Copy</button><button class="b" id="sugClose">Close</button></div>
+ <p>The room you're looking at and your current look are attached. "Send to Claude" opens GitHub (sign in once), then press Create. Claude picks it up, shows "Working on it" below, then "Done" when it's on the site.</p>
+ <h3 style="margin:4px 0 0;font-size:14px">Suggestions</h3><ul id="sugList" style="list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:180px;overflow:auto;font-size:13.5px"></ul>
+</div></div>
 <div id="toast" class="card" role="status"></div>
 <script type="module">
 import * as THREE from 'three';
@@ -513,6 +536,15 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(
  else if(a==='close'){setSel(null);updateUI()}});
 const toastEl=$('toast');let tt;function toast(m){toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),2600)}
 $('hq').setAttribute('aria-pressed',HQ);$('hq').onclick=()=>{HQ=!HQ;try{localStorage.setItem('aluva-hq',HQ?'1':'0')}catch(e){}$('hq').setAttribute('aria-pressed',HQ);sun.shadow.radius=HQ?5:3;mkComp();resize()};
+/* suggestions */
+const sugCtx=()=>{let where='Whole house';if(selItem)where=selItem.n;else if(mode==='walk'){const r=roomAt(pos.x,pos.z);if(r)where=r.n}else if(selZone)where=ZONES.find(z=>z.k===selZone).n;return where};
+function sugText(){const t=$('sugTxt').value.trim(),n=$('sugName').value.trim(),url=location.href.split('#')[0]+'#look-'+enc(st);return{title:`Suggestion: ${sugCtx()}`,body:`${t||'(no text)'}\n\nAbout: ${sugCtx()}\n${n?'From: '+n+'\n':''}Look: ${url}`}}
+function sugUpdate(){const s=sugText();$('sugWa').href='https://wa.me/?text='+encodeURIComponent('Aluva home, '+s.title.toLowerCase()+'\n\n'+s.body);$('sugGh').href='https://github.com/mohammed-iris/aluvahome/issues/new?title='+encodeURIComponent(s.title)+'&body='+encodeURIComponent(s.body)}
+async function sugLoad(){const ul=$('sugList');try{const r=await fetch('https://api.github.com/repos/mohammed-iris/aluvahome/issues?state=all&per_page=15');const a=(await r.json()).filter(i=>!i.pull_request&&/^Suggestion/i.test(i.title));ul.textContent='';if(!a.length){ul.innerHTML='<li class="cur">No suggestions yet.</li>';return}for(const i of a){const li=document.createElement('li'),b=document.createElement('b'),sp=document.createElement('span');b.textContent=i.state==='closed'?'Done. Refresh this page to see it. ':i.comments>0?'Working on it… ':'Received. Starting soon. ';b.style.color=i.state==='closed'?'#1f8f4e':'var(--accInk)';sp.textContent=(i.body||'').split('\n\nAbout:')[0].slice(0,140);li.append(b,sp);ul.appendChild(li)}}catch(e){ul.innerHTML='<li class="cur">Couldn\'t load suggestions right now.</li>'}}
+let sugTimer;$('suggest').onclick=()=>{sugLoad();clearInterval(sugTimer);sugTimer=setInterval(()=>{if($('sug').classList.contains('on'))sugLoad()},60000);$('sugCtx').textContent='About: '+sugCtx();try{$('sugName').value=localStorage.getItem('aluva-name')||''}catch(e){}sugUpdate();$('sug').classList.add('on');$('sugTxt').focus()};
+$('sugTxt').oninput=$('sugName').oninput=()=>{sugUpdate();try{localStorage.setItem('aluva-name',$('sugName').value)}catch(e){}};
+$('sugClose').onclick=()=>$('sug').classList.remove('on');$('sugGh').addEventListener('click',()=>{toast('Press Create on GitHub. Claude will start on it and this list will say Working on it.');setTimeout(sugLoad,20000)});$('sug').onclick=e=>{if(e.target.id==='sug')$('sug').classList.remove('on')};
+$('sugCopy').onclick=async()=>{const s=sugText();try{await navigator.clipboard.writeText(s.title+'\n\n'+s.body);toast('Copied. Paste it into any chat.')}catch(e){toast('Copy is blocked here. Select the text and copy it.')}};
 $('share').onclick=async()=>{const url=location.href.split('#')[0]+'#look-'+enc(st);try{await navigator.clipboard.writeText(url);toast('Link copied. It opens with this exact look.')}catch(e){toast(url)}};
 const tp=$('tPanel');tp.onclick=()=>{const p=$('panel');p.hidden=!p.hidden;tp.setAttribute('aria-pressed',!p.hidden)};
 if(innerWidth<760){$('panel').hidden=true;tp.setAttribute('aria-pressed','false')}
@@ -536,10 +568,10 @@ function setMode(m){mode=m;document.body.classList.toggle('walk',m==='walk');for
 $('mOrbit').onclick=()=>{if(mode==='walk'){cam.position.set(pos.x+6,9,pos.z+8);orbit.target.set(pos.x,0,pos.z)}setMode('orbit')};
 $('mWalk').onclick=()=>setMode('walk');$('mTop').onclick=()=>setMode('top');
 $('tWalls').onclick=e=>{const b=e.currentTarget,on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);if(mode!=='walk'){WH=on?H:1.2;buildWalls()}};
-const keys={};addEventListener('keydown',e=>{if(e.target.tagName==='SELECT')return;keys[e.key.toLowerCase()]=true;if(mode==='walk'&&e.key.startsWith('Arrow'))e.preventDefault()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+const keys={};addEventListener('keydown',e=>{if(/SELECT|TEXTAREA|INPUT/.test(e.target.tagName))return;keys[e.key.toLowerCase()]=true;if(mode==='walk'&&e.key.startsWith('Arrow'))e.preventDefault()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 for(const b of document.querySelectorAll('#pad button')){const k='pad'+b.dataset.k;b.onpointerdown=e=>{keys[k]=true;b.setPointerCapture(e.pointerId)};b.onpointerup=b.onpointercancel=()=>keys[k]=false}
 let drag=null;
-cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:performance.now()}});
+cv.addEventListener('pointerdown',e=>{if(photo)return;drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:performance.now()}});
 addEventListener('pointermove',e=>{if(!drag||mode!=='walk')return;yaw+=(e.clientX-drag.x)*.0045;pitch=Math.max(-1.2,Math.min(1.2,pitch+(e.clientY-drag.y)*.0045));drag.x=e.clientX;drag.y=e.clientY});
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
 function pick(e,objs){const r=cv.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,cam);return ray.intersectObjects(objs,true)}
@@ -564,12 +596,29 @@ let comp=null;function mkComp(){comp=null;if(!HQ)return;try{const w=innerWidth,h
 function resize(){const w=innerWidth,h=innerHeight;ren.setSize(w,h,false);if(comp)comp.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}mkComp();addEventListener('resize',resize);resize();
 const clock=new THREE.Clock(),tmp=new THREE.Vector3();
 ren.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);
+ if(photo){photoStep();return}
  if(mode==='walk'){const sp=2.2*dt;let f=0,s=0;if(keys.w||keys.arrowup||keys.padf)f+=sp;if(keys.s||keys.arrowdown||keys.padb)f-=sp;if(keys.a)s-=sp;if(keys.d)s+=sp;if(keys.arrowleft||keys.q||keys.padl)yaw+=1.6*dt;if(keys.arrowright||keys.e||keys.padr)yaw-=1.6*dt;
   if(f||s){glide=null;step(f,s)}
   if(glide){const dx=glide.x-pos.x,dz=glide.z-pos.z,d=Math.hypot(dx,dz);if(d<.05)glide=null;else{const k=Math.min(1,3*dt/d);const nx=pos.x+dx*k,nz=pos.z+dz*k;if(blocked(nx,nz))glide=null;else pos.set(nx,0,nz)}}
   const fy=roomAt(pos.x,pos.z)?0:-.45;eye.y+=(fy+1.6-eye.y)*Math.min(1,dt*8);cam.position.set(pos.x,eye.y,pos.z);cam.rotation.set(pitch,yaw,0,'YXZ')}
  else{orbit.update();const w=innerWidth,h=innerHeight;for(const l of LAB){tmp.copy(l.v).project(cam);const vis=tmp.z<1&&Math.abs(tmp.x)<1.05&&Math.abs(tmp.y)<1.05;l.s.style.display=vis?'':'none';if(vis)l.s.style.transform=`translate(-50%,-50%) translate(${(tmp.x*.5+.5)*w}px,${(-tmp.y*.5+.5)*h}px)`;l.s.style.left=l.s.style.top='0'}}
  if(comp)comp.render(dt);else ren.render(scene,cam)});
+
+/* ================= PHOTO RENDER (path traced) ================= */
+let PT=null,photo=null,saveReq=false;const MAXS=500;
+function skyEquirect(){const w=256,h=128,d=new Float32Array(w*h*4);for(let y=0;y<h;y++){const e=(.5-y/h)*Math.PI;for(let x=0;x<w;x++){let c;if(e>0){const t=Math.pow(Math.min(1,e/1.2),.6);c=[1.25-.65*t,1.32-.45*t,1.38-.1*t].map(v=>v*1.3)}else c=[.32,.34,.26];d.set([...c,1],(y*w+x)*4)}}const t=new THREE.DataTexture(d,w,h,THREE.RGBAFormat,THREE.FloatType);t.mapping=THREE.EquirectangularReflectionMapping;t.needsUpdate=true;return t}
+async function startPhoto(){if(photo)return;document.body.classList.add('photo');$('pmsg').textContent='Preparing the scene…';$('pbar').style.width='0';
+ photo={bg:scene.background,env:scene.environment,ei:scene.environmentIntensity,box:box&&box.visible,ready:false};if(box)box.visible=false;orbit.enabled=false;
+ try{if(!PT){const {WebGLPathTracer}=await import('three-gpu-pathtracer');PT=new WebGLPathTracer(ren);PT.tiles.set(2,2);PT.bounces=6;PT.filteredGlossyFactor=.6;PT.minSamples=2;PT.fadeDuration=300;PT.renderDelay=0;PT.dynamicLowRes=true}
+  PT.renderScale=Math.min(1,1.6/Math.min(devicePixelRatio,2));
+  const sky=photo.sky=skyEquirect();scene.environment=sky;scene.background=sky;scene.environmentIntensity=1;
+  if(!photo)return;await new Promise(r=>setTimeout(r,60));PT.setScene(scene,cam);if(!photo)return;PT.reset();photo.ready=true}
+ catch(e){console.error(e);toast('Photo render is not available on this device.');endPhoto()}}
+function photoStep(){if(!photo.ready){ren.render(scene,cam);return}if(PT.samples<MAXS)PT.renderSample();const n=Math.floor(PT.samples);$('pmsg').textContent=n<MAXS?`Rendering… ${n} of ${MAXS} passes`:'Done. Looking its best.';$('pbar').style.width=Math.min(100,n/MAXS*100)+'%';
+ if(saveReq){saveReq=false;try{const a=document.createElement('a');a.href=cv.toDataURL('image/jpeg',.92);a.download='aluva-home-render.jpg';document.body.appendChild(a);a.click();a.remove();toast('Image saved. If nothing downloaded, take a screenshot instead.')}catch(e){toast('Saving is blocked here. Take a screenshot instead.')}}}
+function endPhoto(){if(!photo)return;scene.background=photo.bg;scene.environment=photo.env;scene.environmentIntensity=photo.ei;if(photo.sky)photo.sky.dispose();if(box)box.visible=true;photo=null;orbit.enabled=mode!=='walk';document.body.classList.remove('photo');resize()}
+$('render').onclick=startPhoto;$('pclose').onclick=endPhoto;$('psave').onclick=()=>{saveReq=true};
+addEventListener('keydown',e=>{if(photo&&e.key==='Escape')endPhoto()});
 
 /* ================= START ================= */
 const fromHash=location.hash.startsWith('#look-')?dec(location.hash.slice(6)):null;

@@ -17,3 +17,8 @@ Everything lives in `index.html`. Plan coordinates are in pixels of the plan at 
 - `LOOKS`: whole-house presets. Add one per style concept.
 
 Assumed: 3.0 m ceilings, 230 mm walls, standard door and window heights. Verify against site measurements.
+
+## Photo render and suggestions
+
+- **Render photo** path-traces the current view into a still image (three-gpu-pathtracer). Leave it a minute for the cleanest result, then Save image.
+- **Suggest a change** opens a prefilled GitHub issue titled "Suggestion: …". An hourly Claude task picks these up, comments "Working on it…", makes the change, and closes the issue with "Done. Please refresh."
