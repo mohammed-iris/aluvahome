@@ -379,12 +379,13 @@ const ITEMS=[
  {id:'hutch',idea:1,n:'Green glass-front dresser',k:'hutch',x:752,y:517,r:0,cs:null},
  {id:'deskshelf',n:'Shelf above the study table',k:'wshelf',x:1280,y:732,r:-90,w:1.27,d:.3,cs:'wood'},
  /* living room, layout D from the sofa mockups with a 2-seater at the stair (Iris): teak diwan facing the TV, low square table, two poufs, smaller rug */
- {id:'sofaS',n:'Stair-side 2-seater',k:'sofa',x:517,y:583,r:90,w:1.5,s:3,cs:'fabric'},
+ {id:'sofaS',n:'Stair-side 2-seater',k:'sofa',x:514,y:534,r:90,w:1.5,s:3,cs:'fabric'},
  {id:'diwan',n:'Teak diwan',k:'diwan',x:616,y:630,r:0,w:1.85,cs:'fabric'},
  {id:'ctab2',n:'Coffee table',k:'sqtable',x:596,y:555,w:.7,cs:'wood'},
  {id:'pouf1',hide:1,g:'poufs',n:'Poufs',k:'pouf',x:662,y:522,cs:'fabric',c2:'#9aaa84'},
  {id:'pouf2',g:'poufs',n:'Poufs',k:'pouf',x:664,y:541,cs:'fabric',c2:'#c27a45'},
  {id:'rug2',n:'Rug',k:'rug',x:600,y:555,s:1,sc:.88,cs:'fabric'},
+ {id:'sideL',n:'Side table',k:'side',x:520,y:622,s:1,cs:'wood'},
 ];
 
 /* ================= SCENE ================= */
@@ -495,11 +496,16 @@ function doorKit(ax,c,a,b,base,head){if(WH<H)return;const h=ax==='h',tk=frameW,l
  g.position.set(h?a+.01:c+T/2,base,h?c+T/2:a+.01);g.rotation.y=(h?0:-Math.PI/2)-1.1;wallG.add(g);
  for(const sd of[-1,1]){const off=c+sd*(T/2+.006),u=b+.2;const sp=new THREE.Mesh(new THREE.BoxGeometry(h?.14:.012,.09,h?.012:.14),plateMat);sp.position.set(h?u:off,base+1.2,h?off:u);wallG.add(sp);
   for(const k of[-.035,0,.035]){const sw=new THREE.Mesh(new THREE.BoxGeometry(h?.022:.02,.04,h?.02:.022),M('#dcd8d0',.4));sw.position.set(h?u+k:off+sd*.008,base+1.2,h?off+sd*.008:u+k);wallG.add(sw)}}}
-const plateMat=M('#fbfaf7',.3);
+const plateMat=M('#fbfaf7',.3);const curtMat=M('#f3ece0',.95);
 function winKit(ax,c,a,b,y0,y1){if(WH<H)return;const h=ax==='h',tk=frameW;
  for(const u of[a+.025,b-.025]){const m=new THREE.Mesh(new THREE.BoxGeometry(h?.05:.09,y1-y0,h?.09:.05),tk);m.position.set(h?u:c,(y0+y1)/2,h?c:u);wallG.add(m)}
  const hd=new THREE.Mesh(new THREE.BoxGeometry(h?b-a:.09,.05,h?.09:b-a),tk);hd.position.set(h?(a+b)/2:c,y1-.025,h?c:(a+b)/2);wallG.add(hd);
  const mu=new THREE.Mesh(new THREE.BoxGeometry(h?.035:.05,y1-y0,h?.05:.035),tk);mu.position.set(h?(a+b)/2:c,(y0+y1)/2,h?c:(a+b)/2);wallG.add(mu);
+ /* sheer curtains with a brass rod in living spaces and bedrooms */
+ for(const sd of[-1,1]){const px=h?(a+b)/2:c+sd*(T/2+.25),pz=h?c+sd*(T/2+.25):(a+b)/2,r=roomAt(px,pz);if(!r||!['bedroom','living','library'].includes(r.z)||r.n==='Courtyard')continue;
+  const off=c+sd*(T/2+.09),ytop=Math.min(y1+.25,H-.05),fl=r.lv,len=ytop-fl-.02,cm=curtMat;
+  const rod=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,b-a+.5,8),brass);rod.rotation[h?'z':'x']=Math.PI/2;rod.position.set(h?(a+b)/2:off,ytop,h?off:(a+b)/2);wallG.add(rod);
+  for(const e of[a-.18,b+.18]){const pn=new THREE.Group();for(let k=0;k<4;k++){const f=new THREE.Mesh(new THREE.CylinderGeometry(.045,.05,len,10),cm);f.position.set(h?(k-1.5)*.07:0,len/2,h?0:(k-1.5)*.07);pn.add(f)}pn.position.set(h?e:off,fl+.01,h?off:e);wallG.add(pn)}}
  for(const sd of[-1,1]){const sl=new THREE.Mesh(new THREE.BoxGeometry(h?b-a+.1:.06,.03,h?.06:b-a+.1),M('#e9e4da',.35));sl.position.set(h?(a+b)/2:c+sd*(T/2+.02),y0-.015,h?c+sd*(T/2+.02):(a+b)/2);wallG.add(sl)}}
 /* ceiling fans (it's Kerala), flush ceiling lights, a wall clock and split ACs; only with full walls / walk */
 function fan(g,x,z,y,dk){const m=M(dk?'#3a2c22':'#f1ede6',.4),bl=M('#8a5a34',.5);const f=new THREE.Group();C(f,.012,.012,.32,steel,0,-.32,0);C(f,.11,.13,.12,m,0,-.44,0);
@@ -671,6 +677,14 @@ const ceilG=new THREE.Group();scene.add(ceilG);
   B(c,dp+.01,.03,w,wd,0,top-.002,0)}
  scene.add(g)}
 
+/* --- small decor: flowers on the dining table, books and a bowl on the coffee table, art over the bed and in the foyer --- */
+{const g=new THREE.Group();scene.add(g);
+ const vase=(x,z,y,c)=>{C(g,.06,.05,.22,M(c,.3),x,y,z,16);const st=M('#4f6b3a',.8);for(let i=0;i<7;i++){const a=i*.9,s2=C(g,.004,.004,.25,st,x+Math.cos(a)*.03,y+.2,z+Math.sin(a)*.03,4);s2.rotation.z=Math.cos(a)*.25;E(g,.04,.035,.04,M(i%2?'#f4efe6':'#e8b4a0',.8),x+Math.cos(a)*.07,y+.46,z+Math.sin(a)*.07)}};
+ vase(X(826),Z(612),LOW+.76,'#dfe7ea');
+ for(let i=0;i<3;i++)B(g,.28-i*.03,.035,.2-i*.02,M(['#2f4b5c','#c9a43b','#e8e1d2'][i],.8),X(588),LOW+.36+i*.035,Z(552));C(g,.11,.06,.07,brass,X(606),LOW+.36,Z(562),24);
+ const art=(x,y,z,w,h,rot,c1,c2)=>{const a=new THREE.Group();B(a,w,h,.03,M('#2a2420',.5),0,-h/2,0);B(a,w-.08,h-.08,.01,M(c1,.9),0,-h/2+.04,.016);B(a,(w-.08)*.5,(h-.08)*.45,.012,M(c2,.9),-(w-.08)*.15,-h/2+.04+(h-.08)*.2,.02);a.position.set(x,y,z);a.rotation.y=rot;g.add(a)};
+ art(X(760)-T/2-.02,LOW+1.95,Z(248),1.1,.7,-Math.PI/2,'#efe6d6','#9aaa84');
+ art(X(768)-T/2-.02,1.85,Z(800),.6,.8,-Math.PI/2,'#e8dccb','#c27a45')}
 /* --- kitchen and bath fixtures (fixed; finishes from cabinet/top materials) --- */
 const fixG=new THREE.Group();scene.add(fixG);
 /* ideaG: pieces from Iris's reference photos, shown only with the 'Our ideas' look; plainG: what the other looks use instead */
@@ -732,8 +746,9 @@ const pend=[];{for(const dx of[-.65,0,.65]){const x=X(KX(680))+dx,z=Z(KY(576));C
  for(let i=1;i<6;i++)B(fixG,.006,H-LOW,.08,M('#5a3a22',.6),x0+(x1-x0)*i/6,0,zf+.038);
  B(fixG,1.45,.83,.04,M('#111',.15,.4),(x0+x1)/2,1.0,zf+.096)} /* TV on the panel, no cabinet (Iris) */
 /* bathrooms */
-function wc(x,y,r){const g=new THREE.Group();const b=C(g,.17,.2,.4,white,0,0,.05);b.scale.z=1.35;B(g,.4,.38,.16,white,0,.35,-.24);g.position.set(X(x),0,Z(y));g.rotation.y=r*Math.PI/180;fixG.add(g)}
-function vanity(x,y,r,w){const g=new THREE.Group();B(g,w,.55,.48,cabMat,0,.25,0);B(g,w+.02,.04,.5,topMat,0,.8,0);const bs=C(g,.17,.15,.1,white,0,.84,.02,24);bs.scale.z=.75;B(g,w*.8,.7,.02,new THREE.MeshStandardMaterial({color:'#dfe7ea',roughness:.05,metalness:.9}),0,1.15,-.24);g.position.set(X(x),0,Z(y));g.rotation.y=r*Math.PI/180;fixG.add(g)}
+function wc(x,y,r){const g=new THREE.Group();const b=C(g,.17,.2,.4,white,0,0,.05);b.scale.z=1.35;B(g,.4,.38,.16,white,0,.35,-.24);const ph=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.11,16),white);ph.rotation.z=Math.PI/2;ph.position.set(.38,.7,-.2);g.add(ph);B(g,.14,.012,.02,brass,.38,.77,-.27);g.position.set(X(x),0,Z(y));g.rotation.y=r*Math.PI/180;fixG.add(g)}
+function vanity(x,y,r,w){const g=new THREE.Group();B(g,w,.55,.48,cabMat,0,.25,0);B(g,w+.02,.04,.5,topMat,0,.8,0);const bs=C(g,.17,.15,.1,white,0,.84,.02,24);bs.scale.z=.75;B(g,w*.8,.7,.02,new THREE.MeshStandardMaterial({color:'#dfe7ea',roughness:.05,metalness:.9}),0,1.15,-.24);C(g,.014,.016,.17,brass,0,.84,-.19,12);B(g,.025,.02,.13,brass,0,.99,-.13);const tr=new THREE.Mesh(new THREE.TorusGeometry(.09,.008,8,24),brass);tr.position.set(w/2+.18,1.1,-.23);g.add(tr);B(g,.16,.36,.03,M('#e9e1d2',.95),w/2+.18,.74,-.22);
+ g.position.set(X(x),0,Z(y));g.rotation.y=r*Math.PI/180;fixG.add(g)}
 wc(446,162,0);vanity(366,256,90,.65);wc(1022,428,0);vanity(1066,450,-90,.55);vanity(1037,574,180,1.6);
 {const gm=glassMat;const p1=new THREE.Mesh(new THREE.BoxGeometry(X(414)-X(347),2,.02),gm);p1.position.set((X(347)+X(414))/2,1,Z(222));fixG.add(p1);const p2=new THREE.Mesh(new THREE.BoxGeometry(.02,2,Z(222)-Z(170)),gm);p2.position.set(X(414),1,(Z(170)+Z(222))/2);fixG.add(p2);C(fixG,.1,.1,.02,steel,X(380),2.05,Z(150))}
 /* drop fixtures in sunken rooms to their floor */
