@@ -79,13 +79,6 @@ body.photo #photo{display:flex}body.photo #bar,body.photo #panel,body.photo head
 #photo .meter{width:120px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}#photo .meter i{display:block;height:100%;width:0;background:var(--acc)}
 #ideas .refs{margin:6px 0 0;padding-left:18px;font-size:12px;color:var(--mute);display:grid;gap:6px}#ideas .refs b{color:var(--ink)}
 #pmsg{font-size:13px;font-weight:600;min-width:150px}
-#sug{position:fixed;inset:0;display:none;place-items:center;z-index:7;background:rgba(0,0,0,.35);padding:12px}
-#sug.on{display:grid}#sug .card{width:min(460px,100%);padding:16px 18px;display:grid;gap:10px}
-#sug h2{margin:0;font-size:18px}#sug p{margin:0;color:var(--mute);font-size:13px}
-#sug textarea,#sug input{font:16px/1.4 inherit;font-family:inherit;color:var(--ink);background:light-dark(#fff,#24211f);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
-#sug textarea{min-height:120px;resize:vertical}
-#sug .row{display:flex;flex-wrap:wrap;gap:6px}#sug a.b{display:inline-flex;align-items:center;text-decoration:none}
-#sug a.wa{background:#1f8f4e;color:#fff;border-color:#1f8f4e}
 /* ---- simplified UI layer ---- */
 header{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px}
 header h1{font-size:17px}
@@ -104,7 +97,7 @@ header h1{font-size:17px}
 .shead h2{margin:0;font-size:17px}
 .grab{display:none}
 #panel .v{display:none}
-#panel[data-view=look] .v-look,#panel[data-view=rooms] .v-rooms,#panel[data-view=item] .v-item,#panel[data-view=finish] .v-finish,#panel[data-view=more] .v-more{display:block}
+#panel[data-view=look] .v-look,#panel[data-view=rooms] .v-rooms,#panel[data-view=item] .v-item,#panel[data-view=finish] .v-finish,#panel[data-view=more] .v-more,#panel[data-view=ideas] .v-ideas{display:block}
 #panel[data-view=look] .v-finish{display:block}
 #sel .top{display:none}#sel{margin-top:4px}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -157,8 +150,8 @@ body.photo #modes,body.photo #coach,body.photo #tourBar{display:none!important}
  <div class="shead"><h2 id="shTitle">Design</h2><button class="x" id="shClose" aria-label="Close">×</button></div>
  <div class="v v-item"><div id="sel" hidden></div></div>
  <div class="v v-rooms"><button class="b tour" id="tourBtn">▶ Take the tour</button><div class="tiles" id="tiles"></div></div>
- <div class="v v-look"><div class="sec"><h2>Our ideas</h2><div class="looks" id="ideas"></div></div>
- <div class="sec"><h2>Looks</h2><div class="looks" id="looks"></div></div></div>
+ <div class="v v-ideas"><div class="sec"><div class="looks" id="ideas"></div></div></div>
+ <div class="v v-look"><div class="sec"><div class="looks" id="looks"></div></div></div>
  <div class="v v-finish"><div class="sec"><h2>Rooms and finishes</h2><div id="zones"></div>
  <p class="note">Traced from the architect's ground floor furniture layout (drawing W-1.01). Ceiling height of 3.0 m, 230 mm walls and window heights are assumptions; check them against site measurements.</p></div></div>
  <div class="v v-more">
@@ -171,24 +164,17 @@ body.photo #modes,body.photo #coach,body.photo #tourBar{display:none!important}
 </aside>
 <nav id="bar" class="card" aria-label="Main controls">
  <button class="tb" id="bRooms" aria-expanded="false"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>Rooms</button>
+ <button class="tb" id="bIdeas" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>Our ideas</button>
  <button class="tb" id="bLook" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.3-1-1.6-1-2.8 0-1 .8-1.6 1.8-1.6H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg>Look</button>
- <button class="tb" id="render" title="Build a photo-quality still of this view"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Photo</button>
- <button class="tb" id="suggest"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Suggest</button>
+ <button class="tb" id="render" title="Build a photo-quality still of this view"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.4z"/><path d="M18.5 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/><path d="M5 16l.6 1.5L7 18l-1.4.6L5 20l-.6-1.4L3 18l1.4-.5z"/></svg>Render</button>
+
  <button class="tb" id="bMore" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>More</button>
 </nav>
 <div id="tourBar" class="card" role="status"><span id="tourName">Tour</span><button class="b" id="tourStop">Stop</button></div>
 <div id="coach" class="card" role="dialog" aria-labelledby="coachT"><h2 id="coachT">Welcome</h2><ul id="coachList"></ul><button class="b" id="coachOk" style="width:100%">Got it</button></div>
 <div id="pad" aria-label="Walk controls"><span></span><button data-k="f" aria-label="Forward">▲</button><span></span><button data-k="l" aria-label="Turn left">◀</button><button data-k="b" aria-label="Back">▼</button><button data-k="r" aria-label="Turn right">▶</button></div>
 <div id="photo" class="card" role="status"><span id="pmsg">Preparing…</span><span class="meter"><i id="pbar"></i></span><button class="b" id="psave">Save image</button><button class="b" id="pclose">Back to model</button></div>
-<div id="sug" role="dialog" aria-modal="true" aria-labelledby="sugT"><div class="card">
- <h2 id="sugT">Suggest a change</h2><p id="sugCtx"></p>
- <label for="sugTxt" class="cur">What would you change?</label>
- <textarea id="sugTxt" placeholder="For example: make the kitchen cabinets lighter, and add a second armchair in the library."></textarea>
- <input id="sugName" placeholder="Your name (optional)" aria-label="Your name">
- <div class="row"><a class="b wa" id="sugGh" href="#" target="_blank" rel="noopener">Send to Claude</a><a class="b" id="sugWa" href="#" target="_blank" rel="noopener">WhatsApp</a><button class="b" id="sugCopy">Copy</button><button class="b" id="sugClose">Close</button></div>
- <p>The room you're looking at and your current look are attached. "Send to Claude" opens GitHub (sign in once), then press Create. Claude picks it up, shows "Working on it" below, then "Done" when it's on the site.</p>
- <h3 style="margin:4px 0 0;font-size:14px">Suggestions</h3><ul id="sugList" style="list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:180px;overflow:auto;font-size:13.5px"></ul>
-</div></div>
+
 <div id="toast" class="card" role="status"></div>
 <script type="module">
 import * as THREE from 'three';
@@ -749,23 +735,14 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(
  else if(a==='close'){setSel(null);updateUI()}});
 const toastEl=$('toast');let tt;function toast(m){toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),2600)}
 $('hq').setAttribute('aria-pressed',HQ);$('hq').onclick=()=>{HQ=!HQ;try{localStorage.setItem('aluva-hq',HQ?'1':'0')}catch(e){}$('hq').setAttribute('aria-pressed',HQ);sun.shadow.radius=HQ?5:3;mkComp();resize()};
-/* suggestions */
-const sugCtx=()=>{let where='Whole house';if(selItem)where=selItem.n;else if(mode==='walk'){const r=roomAt(pos.x,pos.z);if(r)where=r.n}else if(selZone)where=ZONES.find(z=>z.k===selZone).n;return where};
-function sugText(){const t=$('sugTxt').value.trim(),n=$('sugName').value.trim(),url=location.href.split('#')[0]+'#look-'+enc(st);return{title:`Suggestion: ${sugCtx()}`,body:`${t||'(no text)'}\n\nAbout: ${sugCtx()}\n${n?'From: '+n+'\n':''}Look: ${url}`}}
-function sugUpdate(){const s=sugText();$('sugWa').href='https://wa.me/?text='+encodeURIComponent('Aluva home, '+s.title.toLowerCase()+'\n\n'+s.body);$('sugGh').href='https://github.com/mohammed-iris/aluvahome/issues/new?title='+encodeURIComponent(s.title)+'&body='+encodeURIComponent(s.body)}
-async function sugLoad(){const ul=$('sugList');try{const r=await fetch('https://api.github.com/repos/mohammed-iris/aluvahome/issues?state=all&per_page=15');const a=(await r.json()).filter(i=>!i.pull_request&&/^Suggestion/i.test(i.title));ul.textContent='';if(!a.length){ul.innerHTML='<li class="cur">No suggestions yet.</li>';return}for(const i of a){const li=document.createElement('li'),b=document.createElement('b'),sp=document.createElement('span');b.textContent=i.state==='closed'?'Done. Refresh this page to see it. ':i.comments>0?'Working on it… ':'Received. Starting soon. ';b.style.color=i.state==='closed'?'#1f8f4e':'var(--accInk)';sp.textContent=(i.body||'').split('\n\nAbout:')[0].slice(0,140);li.append(b,sp);ul.appendChild(li)}}catch(e){ul.innerHTML='<li class="cur">Couldn\'t load suggestions right now.</li>'}}
-let sugTimer;$('suggest').onclick=()=>{sugLoad();clearInterval(sugTimer);sugTimer=setInterval(()=>{if($('sug').classList.contains('on'))sugLoad()},60000);$('sugCtx').textContent='About: '+sugCtx();try{$('sugName').value=localStorage.getItem('aluva-name')||''}catch(e){}sugUpdate();$('sug').classList.add('on');$('sugTxt').focus()};
-$('sugTxt').oninput=$('sugName').oninput=()=>{sugUpdate();try{localStorage.setItem('aluva-name',$('sugName').value)}catch(e){}};
-$('sugClose').onclick=()=>$('sug').classList.remove('on');$('sugGh').addEventListener('click',()=>{toast('Press Create on GitHub. Claude will start on it and this list will say Working on it.');setTimeout(sugLoad,20000)});$('sug').onclick=e=>{if(e.target.id==='sug')$('sug').classList.remove('on')};
-$('sugCopy').onclick=async()=>{const s=sugText();try{await navigator.clipboard.writeText(s.title+'\n\n'+s.body);toast('Copied. Paste it into any chat.')}catch(e){toast('Copy is blocked here. Select the text and copy it.')}};
 $('share').onclick=async()=>{const url=location.href.split('#')[0]+'#look-'+enc(st);try{await navigator.clipboard.writeText(url);toast('Link copied. It opens with this exact look.')}catch(e){toast(url)}};
 /* sheet: one panel that shows rooms, looks, finishes, an item, or more */
-const PANEL=$('panel'),TB={rooms:$('bRooms'),look:$('bLook'),more:$('bMore')},TITLES={look:'Look',rooms:'Rooms',finish:'Rooms and finishes',more:'More'};
+const PANEL=$('panel'),TB={rooms:$('bRooms'),ideas:$('bIdeas'),look:$('bLook'),more:$('bMore')},TITLES={ideas:'Our ideas',look:'Looks',rooms:'Rooms',finish:'Rooms and finishes',more:'More'};
 const sheetOpen=()=>PANEL.classList.contains('open');
 function openSheet(v,title){PANEL.dataset.view=v;$('shTitle').textContent=title||TITLES[v]||'';PANEL.classList.add('open');PANEL.scrollTop=0;for(const k in TB)TB[k].setAttribute('aria-expanded',k===v);if(v==='rooms')fillTiles();wake()}
 function closeSheet(){PANEL.classList.remove('open');for(const k in TB)TB[k].setAttribute('aria-expanded',false);if(selItem){setSel(null);updateUI()}selZone=null}
-for(const k in TB)TB[k].onclick=()=>sheetOpen()&&PANEL.dataset.view===k?closeSheet():openSheet(k);
-$('shClose').onclick=closeSheet;addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetOpen()&&!$('sug').classList.contains('on'))closeSheet()});
+for(const k in TB)TB[k].onclick=()=>{if(sheetOpen()&&PANEL.dataset.view===k)return closeSheet();if(k==='ideas'){const i=LOOKS.findIndex(l=>l.idea);if(st.th!==i){st=lookState(i);buildAll()}}openSheet(k)};
+$('shClose').onclick=closeSheet;addEventListener('keydown',e=>{if(e.key==='Escape'&&sheetOpen())closeSheet()});
 /* room tiles with preview pictures */
 const THUMB={};let thumbsDone=false;
 function makeThumbs(){if(thumbsDone)return;thumbsDone=true;const oldWH=WH,sp=cam.position.clone(),sq=cam.quaternion.clone(),sf=cam.fov;if(WH!==99){WH=99;buildWalls()}
@@ -785,7 +762,7 @@ function stopTour(){if(!tour)return;tour=null;document.body.classList.remove('to
 function tourStep(dt){if(!tour)return;tour.t+=dt;if(tw)return;if(tour.t>4.5){tour.i++;if(tour.i>=TOUR.length){stopTour();toast('Tour finished. Tap Rooms to visit any room.');return}tour.t=0;$('tourName').textContent=`${tour.i+1}/${TOUR.length} · ${TOUR[tour.i].n}`;goRoom(TOUR[tour.i],2)}else yaw+=.1*dt}
 $('tourBtn').onclick=$('tourBtn2').onclick=startTour;$('tourStop').onclick=stopTour;
 /* controls fade away when idle, come back on any touch, click, key or mouse move */
-let idleT;function wake(){document.body.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>{if(!sheetOpen()&&!$('sug').classList.contains('on')&&!$('coach').classList.contains('on'))document.body.classList.add('idle')},4500)}
+let idleT;function wake(){document.body.classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>{if(!sheetOpen()&&!$('coach').classList.contains('on'))document.body.classList.add('idle')},4500)}
 for(const ev of['pointermove','pointerdown','keydown','wheel'])addEventListener(ev,wake,{passive:true});wake();
 /* first-visit tips */
 const TOUCH=matchMedia('(pointer:coarse)').matches;document.body.classList.toggle('touch',TOUCH);
