@@ -271,6 +271,7 @@ const stone=(b,n,va)=>(g,N,R)=>{const s=N/n;for(let i=0;i<n;i++)for(let j=0;j<n;
 const oxide=b=>(g,N,R)=>{g.fillStyle=b;g.fillRect(0,0,N,N);for(let i=0;i<60;i++){const x=R()*N,y=R()*N,r=30+R()*90,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,`rgba(${R()<.5?0:255},${R()<.5?0:200},0,.06)`);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(x-r,y-r,2*r,2*r)}};
 const terrazzo=(b,cs)=>(g,N,R)=>{g.fillStyle=b;g.fillRect(0,0,N,N);for(let i=0;i<1400;i++){g.fillStyle=cs[i%cs.length];const x=R()*N,y=R()*N,r=1+R()*4.5;g.beginPath();g.moveTo(x+r,y);for(let k=1;k<5;k++){const a=k*1.25+R();g.lineTo(x+Math.cos(a)*r*(.6+R()*.5),y+Math.sin(a)*r*(.6+R()*.5))}g.fill()}};
 const pattern=(bg,c1,c2,c3)=>(g,N,R)=>{const n=4,s=N/n;for(let i=0;i<n;i++)for(let j=0;j<n;j++){const x=i*s,y=j*s;g.save();g.beginPath();g.rect(x,y,s,s);g.clip();g.fillStyle=bg;g.fillRect(x,y,s,s);for(const[cx,cy]of[[x,y],[x+s,y],[x,y+s],[x+s,y+s]]){g.fillStyle=c1;g.beginPath();g.arc(cx,cy,s*.4,0,7);g.fill();g.fillStyle=bg;g.beginPath();g.arc(cx,cy,s*.3,0,7);g.fill();g.fillStyle=c3;g.beginPath();g.arc(cx,cy,s*.14,0,7);g.fill()}g.fillStyle=c2;g.beginPath();g.moveTo(x+s/2,y+s*.24);g.lineTo(x+s*.76,y+s/2);g.lineTo(x+s/2,y+s*.76);g.lineTo(x+s*.24,y+s/2);g.closePath();g.fill();g.fillStyle=bg;g.beginPath();g.arc(x+s/2,y+s/2,s*.07,0,7);g.fill();g.restore()}grain(g,N,R,3000,.06);g.fillStyle='rgba(0,0,0,.18)';for(let i=0;i<n;i++){g.fillRect(i*s,0,1.2,N);g.fillRect(0,i*s,N,1.2)}};
+const motif=(bg,c1,c2)=>(g,N,R)=>{const n=4,s2=N/n;for(let i=0;i<n;i++)for(let j=0;j<n;j++){const x=i*s2,y=j*s2,cx=x+s2/2,cy=y+s2/2;g.fillStyle=hex2(bg,.97+R()*.05);g.fillRect(x,y,s2,s2);g.fillStyle=c1;for(let k=0;k<4;k++){const a=k*Math.PI/2+Math.PI/4;g.beginPath();g.ellipse(cx+Math.cos(a)*13,cy+Math.sin(a)*13,11,5,a,0,7);g.fill()}g.fillStyle=c2;g.beginPath();g.arc(cx,cy,6,0,7);g.fill();for(const[a,b]of[[x,y],[x+s2,y],[x,y+s2],[x+s2,y+s2]]){g.beginPath();g.arc(a,b,9,0,7);g.fill()}}g.fillStyle='rgba(0,0,0,.14)';for(let i=0;i<=n;i++){g.fillRect(i*s2-1,0,2,N);g.fillRect(0,i*s2-1,N,2)}};
 const carpet=b=>(g,N,R)=>{g.fillStyle=b;g.fillRect(0,0,N,N);for(let i=0;i<26000;i++){g.fillStyle=hex2(b,.88+R()*.22);g.fillRect(R()*N,R()*N,1.5,1.5)}};
 const laterite=(g,N,R)=>{const rw=3,cl=2,h=N/rw,w=N/cl;for(let r=0;r<rw;r++)for(let c=-1;c<cl;c++){const x=c*w+(r%2)*w/2;g.fillStyle=hex2('#a65a3c',.85+R()*.25);g.fillRect(x,r*h,w,h);for(let k=0;k<60;k++){g.fillStyle='rgba(60,20,10,.45)';g.beginPath();g.arc(x+R()*w,r*h+R()*h,1+R()*3,0,7);g.fill()}g.fillStyle='rgba(235,220,200,.7)';g.fillRect(x,r*h,3,h)}g.fillStyle='rgba(235,220,200,.7)';for(let r=0;r<rw;r++)g.fillRect(0,r*h,N,3)};
 const lawn=(g,N,R)=>{g.fillStyle='#71885a';g.fillRect(0,0,N,N);for(let i=0;i<9000;i++){g.strokeStyle=hex2('#7a9160',.75+R()*.5);g.beginPath();const x=R()*N,y=R()*N;g.moveTo(x,y);g.lineTo(x+R()*4-2,y-4-R()*6);g.stroke()}};
@@ -290,19 +291,31 @@ const FLOORS=[
  {n:'Terracotta tiles',d:stone('#b5653f',4,.22),t:1.2,r:.6},
  {n:'Wide oak boards',d:planks('#a7825a'),t:3.2,r:.65},
  {n:'Limestone',d:stone('#ddd3c1',3,.08),t:1.8,r:.45},
+ /* palette looks (11 Dec): one main tile for foyer, living, dining, wash and bedrooms; a small-pattern tile for kitchen and utility */
+ {n:'Limestone beige 600x1200',d:stone('#e6dccb',2,.05),t:2.4,r:.5},
+ {n:'Pale limestone 600x1200',d:stone('#e9e3d7',2,.05),t:2.4,r:.5},
+ {n:'Walnut wood-look plank',d:planks('#6b4a32'),t:2.4,r:.6},
+ {n:'Warm stone, matte',d:stone('#d9cfc0',3,.06),t:1.8,r:.7},
+ {n:'Honed Kota, grey-beige',d:stone('#a8a194',4,.1),t:2.4,r:.6},
+ {n:'Cream tile, sage and terracotta',d:motif('#efe7d8','#8f9d80','#b8613f'),t:.8,r:.45},
+ {n:'Off-white tile, teal and terracotta',d:motif('#f1ebde','#2f7a78','#c46a45'),t:.8,r:.45},
+ {n:'Off-white tile, soft grey',d:motif('#efece5','#b9b6ae','#b9b6ae'),t:.8,r:.45},
+ {n:'Off-white tile, soft blue',d:motif('#f3f1ec','#7f9cc4','#7f9cc4'),t:.8,r:.45},
+ {n:'Terracotta and cream tile',d:motif('#efe4d0','#b8613f','#b8613f'),t:.8,r:.5},
+ {n:'Cream tile, tiny black motif',d:motif('#f2efe8','#1f1f1f','#1f1f1f'),t:.8,r:.4},
 ];
 const LAWN={d:lawn,t:3,r:1};
 const pebble=(g,N,R)=>{g.fillStyle='#6f6a60';g.fillRect(0,0,N,N);const cs=['#b9b2a4','#9c958a','#d6d0c4','#857d72','#a89c88','#c7bfae','#6d665d'];for(let i=0;i<2600;i++){const x=R()*N,y=R()*N,r=4+R()*9,c=cs[Math.floor(R()*cs.length)];for(const[dx,dy]of[[0,0],[N,0],[-N,0],[0,N],[0,-N]]){g.save();g.translate(x+dx,y+dy);g.rotate(R()*3.14);const gr=g.createRadialGradient(-r*.3,-r*.3,0,0,0,r*1.1);gr.addColorStop(0,hex2(c,1.15));gr.addColorStop(1,hex2(c,.7));g.fillStyle=gr;g.beginPath();g.ellipse(0,0,r,r*(.6+R()*.3),0,0,6.3);g.fill();g.restore()}}};
 const PEBBLE={d:pebble,t:1.2,r:1};
-const PAINTS=[['Warm white','#f5f0e8'],['Lime white','#ece8de'],['Warm grey','#d6d0c4'],['Pale sage','#d3dac6'],['Sage green','#a3b18a'],['Clay','#e2c6ae'],['Charcoal','#4b5155'],['Slate blue','#5d6872'],['Mist blue','#d6e1e6'],['Whitewash','#f6f3ec'],['Provence blue','#b7c9d6'],['Clotted cream','#efe4c8'],['Heritage green','#7f8c6b']];
+const PAINTS=[['Warm white','#f5f0e8'],['Lime white','#ece8de'],['Warm grey','#d6d0c4'],['Pale sage','#d3dac6'],['Sage green','#a3b18a'],['Clay','#e2c6ae'],['Charcoal','#4b5155'],['Slate blue','#5d6872'],['Mist blue','#d6e1e6'],['Whitewash','#f6f3ec'],['Provence blue','#b7c9d6'],['Clotted cream','#efe4c8'],['Heritage green','#7f8c6b'],['Pebble white','#f3ede1'],['Cottage sage','#8f9d80'],['Provence white','#f6f1e6'],['Nordic white','#f9f8f4'],['Coastal white','#fbfaf7'],['Cream limewash','#f1e6d2'],['Paris white','#f7f5f0'],['Library charcoal','#3a3b3a']];
 const slats=(g,N,R)=>{const n=18,w=N/n;g.fillStyle='#2a1d14';g.fillRect(0,0,N,N);for(let i=0;i<n;i++){g.fillStyle=hex2('#8a5a34',.85+R()*.25);g.fillRect(i*w+3,0,w-6,N)}};
 const clad=(g,N,R)=>{g.fillStyle='#4a453f';g.fillRect(0,0,N,N);let y=0;while(y<N){const h=6+R()*9;let x=-R()*80;while(x<N){const w=50+R()*110;g.fillStyle=hex2(['#a89e91','#8f877c','#bdb3a5','#9a8f80','#c9c0b2'][R()*5|0],.85+R()*.22);g.fillRect(x+1,y+1,w-1.5,h-1.5);x+=w}y+=h}}; /* stacked ledgestone, as in the renders */
 const ACCENTS=[{n:'Same as walls'},{n:'Teak slats',d:slats},{n:'Stone cladding',d:clad},{n:'Sage green',c:'#a3b18a'},{n:'Terracotta',c:'#b8643f'},{n:'Charcoal',c:'#3d3b39'}];
-const CABS=[['Walnut','#7a5235'],['Teak','#8a5a34'],['Light oak','#b48a5c'],['Sage','#9aa68a'],['Off-white','#ebe6dc'],['Charcoal','#3b3a38'],['Provence blue','#8aa2b4'],['Heritage green','#6b7a58'],['Cream','#e9dfc6'],['Sage shaker','#87977f'],['Olive green','#6a7559']];
-const TOPS=[['Light quartz','#edeae4',.25],['White marble','#f6f4f0',.15],['Black granite','#1f1f1f',.2],['Teak block','#9a6a3e',.6],['Marble-look quartz','#ffffff',.2,1]];
+const CABS=[['Walnut','#7a5235'],['Teak','#8a5a34'],['Light oak','#b48a5c'],['Sage','#9aa68a'],['Off-white','#ebe6dc'],['Charcoal','#3b3a38'],['Provence blue','#8aa2b4'],['Heritage green','#6b7a58'],['Cream','#e9dfc6'],['Sage shaker','#87977f'],['Olive green','#6a7559'],['Cottage sage','#8f9d80',1],['Honey oak','#b8874f',2],['Pale oak','#d6bd96',2],['Light oak','#c9a77c',2],['Dark walnut','#6b4a32',2],['White slab','#f4f2ec']];
+const TOPS=[['Light quartz','#edeae4',.25],['White marble','#f6f4f0',.15],['Black granite','#1f1f1f',.2],['Teak block','#9a6a3e',.6],['Marble-look quartz','#ffffff',.2,1],['Light veined quartz','#efeae0',.2,1],['White quartz, grey vein','#f7f6f2',.2,1],['Travertine-look quartz','#e7dcc8',.35,1]];
 const SETS={
- fabric:[['Ivory','#e8e1d2'],['Sand','#c8b08c'],['Sage','#a3b18a'],['Olive','#6e7248'],['Teal','#2e5e63'],['Terracotta','#b45632'],['Mustard','#c8952c'],['Bottle green','#2f4a3a'],['Indigo','#36425f'],['Charcoal','#3a3937'],['French blue','#7f9bb3'],['Dusty rose','#c79a90'],['Linen','#ddd2bd']],
- wood:[['Teak','#8a5a34'],['Walnut','#7a5235'],['Rosewood','#4b2b22'],['Oak','#c29b6c'],['Cane','#cdb27c'],['White','#ece8e0'],['Black','#1f1e1d'],['Limed oak','#cbb99a'],['Distressed white','#e4ddd0']],
+ fabric:[['Ivory','#e8e1d2'],['Sand','#c8b08c'],['Sage','#a3b18a'],['Olive','#6e7248'],['Teal','#2e5e63'],['Terracotta','#b45632'],['Mustard','#c8952c'],['Bottle green','#2f4a3a'],['Indigo','#36425f'],['Charcoal','#3a3937'],['French blue','#7f9bb3'],['Dusty rose','#c79a90'],['Linen','#ddd2bd'],['Oatmeal','#d9cbb5'],['Cream','#e8dfcf'],['Cottage rose','#c9a29a'],['Beige','#d8c8ae'],['Cognac leather','#8b4a2b'],['Azulejo blue','#2c5aa0'],['Sky','#dfe8f0'],['Tuscan olive','#7c8456'],['Cream boucle','#efe7da'],['Provence teal','#2f7a78'],['Nordic sage','#8fa487'],['Cottage sage','#8f9d80']],
+ wood:[['Teak','#8a5a34'],['Walnut','#7a5235'],['Rosewood','#4b2b22'],['Oak','#c29b6c'],['Cane','#cdb27c'],['White','#ece8e0'],['Black','#1f1e1d'],['Limed oak','#cbb99a'],['Distressed white','#e4ddd0'],['Honey oak','#b58a5a'],['Pale oak','#d6bd96'],['Cream painted','#f3ede1'],['Light oak','#c9a77c'],['Dark walnut','#6b4a32']],
  pot:[['Terracotta','#b0603c'],['White','#eeeae4'],['Black','#2a2826'],['Brass','#b08d4a'],['Copper','#b87333']],
 };
 const ZONES=[
@@ -335,7 +348,26 @@ const LOOKS=[
  /* idea:1 = built from Iris's own reference photos; shown in its own "Our ideas" section. Add new reference-driven changes here and to IDEAS below. */
  {n:'Our ideas',idea:1,d:'Everything from your reference photos',
   z:{living:[2,0],kitchen:[6,0],library:[11,6],bedroom:[1,1],bath:[8,0],outdoor:[10,0]},ac:3,cb:9,tp:4,fab:1,wood:1,pot:0,
-  it:{shelves:{c:6},island:{s:1},stools:{s:3},readchair:{c:7},deskchair:{c:7},plantsL:{c:3},cushions:{s:1,c:2}}}
+  it:{shelves:{c:6},island:{s:1},stools:{s:3},readchair:{c:7},deskchair:{c:7},plantsL:{c:3},cushions:{s:1,c:2}}},
+ /* palette looks from the palette research (viewer-looks.md, 11 Dec). Floors 15+: main tile, kitchen tiles 20-25. Library always dark. */
+ {n:'English cottage',pal:1,def:1,d:'Limestone, sage shaker, oak and rose',ca:'#c9a29a',
+  z:{living:[15,13],kitchen:[20,13],library:[17,20],bedroom:[15,14],bath:[18,19],outdoor:[19,0]},ac:0,cb:11,tp:4,fab:13,wood:9,pot:0,
+  it:{shelves:{c:6},readchair:{s:1,c:17},deskchair:{c:17},rugLib:{c:16},sofaS:{s:6,c:13},cushions:{s:1,c:24},rug2:{s:1,c:14},dining:{s:0,c:0},dchairs:{s:1,c:14},stools:{s:3},island:{s:1},bed:{s:1,c:0},ward:{c:11},ctab2:{s:0,c:9}}},
+ {n:'Provençal honey oak',pal:1,d:'Honey oak, white zellige, copper and teal',ca:'#f6f1e6',
+  z:{living:[15,15],kitchen:[21,15],library:[17,20],bedroom:[15,15],bath:[18,19],outdoor:[19,0]},ac:0,cb:12,tp:5,fab:0,wood:9,pot:4,
+  it:{shelves:{c:6},readchair:{s:1,c:17},deskchair:{c:17},rugLib:{c:16},sofaS:{s:6,c:0},cushions:{s:2,c:22},rug2:{s:2},dining:{s:3,c:9},dchairs:{s:4,c:22},stools:{s:2},bed:{s:0,c:0},ward:{c:9},ctab2:{s:0,c:9}}},
+ {n:'Nordic white oak',pal:1,d:'Pale oak, white quartz, soft sage',ca:'#f4f2ee',
+  z:{living:[16,16],kitchen:[22,16],library:[17,20],bedroom:[16,16],bath:[18,19],outdoor:[19,0]},ac:0,cb:13,tp:6,fab:0,wood:10,pot:1,
+  it:{shelves:{c:6},readchair:{s:1,c:17},deskchair:{c:17},rugLib:{c:16},sofaS:{s:8,c:0},cushions:{s:0,c:23},rug2:{s:1,c:0},dining:{s:0,c:10},dchairs:{s:2,c:23},stools:{s:1},bed:{s:1,c:0},ward:{c:10},ctab2:{s:1,c:10}}},
+ {n:'Portuguese coastal',pal:1,d:'Light oak, blue azulejo, white spindles',ca:'#dfe8f0',
+  z:{living:[15,17],kitchen:[23,17],library:[17,20],bedroom:[15,17],bath:[18,19],outdoor:[19,0]},ac:0,cb:14,tp:6,fab:0,wood:5,pot:1,
+  it:{shelves:{c:6},readchair:{s:1,c:17},deskchair:{c:17},rugLib:{c:16},sofaS:{s:6,c:0},cushions:{s:2,c:18},rug2:{s:2},dining:{s:0,c:12},dchairs:{s:2,c:19},stools:{s:6},bed:{s:1,c:19},ward:{c:12},sides:{c:12},ctab2:{s:3,c:12}}},
+ {n:'Tuscan farmhouse',pal:1,d:'Cream limewash, walnut, terracotta, olive',ca:'#efe4d0',
+  z:{living:[15,18],kitchen:[24,18],library:[17,20],bedroom:[15,18],bath:[18,19],outdoor:[19,0]},ac:0,cb:15,tp:7,fab:13,wood:13,pot:0,
+  it:{shelves:{c:6},readchair:{s:1,c:17},deskchair:{c:17},rugLib:{c:16},sofaS:{s:6,c:13},cushions:{s:3,c:20},rug2:{s:3,c:14},dining:{s:3,c:13},dchairs:{s:3,c:20},stools:{s:5},bed:{s:2,c:13},ward:{c:13},ctab2:{s:2}}},
+ {n:'Parisian modern',pal:1,d:'White slab, marble, cream bouclé, black and brass',ca:'#1f1f1f',
+  z:{living:[15,19],kitchen:[25,19],library:[17,20],bedroom:[15,19],bath:[18,19],outdoor:[19,0]},ac:0,cb:16,tp:4,fab:21,wood:3,pot:3,
+  it:{shelves:{c:6},readchair:{s:1,c:17},deskchair:{c:17},rugLib:{c:16},sofaS:{s:3,c:21},cushions:{s:1,c:21},rug2:{s:4,c:0},dining:{s:5,c:3},dchairs:{s:0,c:21},stools:{s:4},bed:{s:0,c:21},ward:{c:5},ctab2:{s:1}}}
 ];
 
 /* ================= FURNITURE ================= */
@@ -390,6 +422,7 @@ const ITEMS=[
  {id:'cushS',g:'cushions',n:'Cushions and throws',k:'cush',host:'sofaS',cs:'fabric'},
  {id:'cushD',g:'cushions',n:'Cushions and throws',k:'cush',host:'diwan',cs:'fabric'},
  {id:'cushB',g:'cushions',n:'Cushions and throws',k:'cush',host:'bed',cs:'fabric'},
+ {id:'rugLib',n:'Library rug',k:'rug',x:1110,y:800,s:1,sc:.7,cs:'fabric'},
 ];
 for(const it of ITEMS)if(it.host){const h=ITEMS.find(t=>t.id===it.host);it.x=h.x;it.y=h.y;it.r=h.r||0}
 
@@ -634,7 +667,7 @@ function ffRoomAt(x,z){for(const R of FROOMS)for(const q of R.r)if(x>X(q[0])&&x<
 function ffBuild(){const full=WH>H;if(FLV===0&&!full)return;const cut=full?99:1.2,top=y=>Math.min(y,FL+cut); /* walls on = full-height first floor in every view (Iris) */
  const G=new THREE.Group();wallG.add(G);
  const fseg=(ax,c,a,b,y0,y1)=>{y1=top(y1);if(b-a<1e-3||y1-y0<1e-3)return;const h=ax==='h',L=b-a,mid=(a+b)/2,o=.15+T/2;
-  const pm=(x,z)=>{const r=ffRoomAt(x,z);return r&&!r.open?ffPaint:extMat};
+  const pm=(x,z)=>{const r=ffRoomAt(x,z);return r&&!r.open?(zm[r.z]&&zm[r.z].paint||ffPaint):extMat};
   const mats=h?[extMat,extMat,extMat,extMat,pm(mid,c+o),pm(mid,c-o)]:[pm(c+o,mid),pm(c-o,mid),extMat,extMat,extMat,extMat];
   const m=new THREE.Mesh(new THREE.BoxGeometry(h?L:T,y1-y0,h?T:L),mats);m.position.set(h?mid:c,(y0+y1)/2,h?c:mid);m.castShadow=m.receiveShadow=true;G.add(m)};
  /* slabs and floors */
@@ -807,7 +840,7 @@ function dchair(sty,fab){const g=new THREE.Group(),F=M(fab,.9),W=M(CT.wood,.6),c
  return chair(fab)}
 /* throw cushions (and a bed throw) laid on their host piece; host's own position is copied onto the item */
 const PILLOW=(()=>{const gm=new THREE.BoxGeometry(1,1,1,10,10,2),pa=gm.attributes.position;for(let i=0;i<pa.count;i++){const x=pa.getX(i),y=pa.getY(i),f=(1-4*x*x*.85)*(1-4*y*y*.85);pa.setZ(i,pa.getZ(i)*Math.max(.12,f));pa.setX(i,x*(1-.08*4*y*y));pa.setY(i,y*(1-.08*4*x*x))}gm.computeVertexNormals();return gm})();
-function cushions(it,sty,c){const g=new THREE.Group(),h=ITEMS.find(t=>t.id===it.host),pm=sty==='Striped'?new THREE.MeshStandardMaterial({color:c,map:STRIPE,roughness:.95}):sty==='Block print'?new THREE.MeshStandardMaterial({color:c,map:PRINT,roughness:.95}):M(c,.95),alt=M('#ece4d4',.95);
+function cushions(it,sty,c){const g=new THREE.Group(),h=ITEMS.find(t=>t.id===it.host),pm=sty==='Striped'?new THREE.MeshStandardMaterial({color:c,map:STRIPE,roughness:.95}):sty==='Block print'?new THREE.MeshStandardMaterial({color:c,map:PRINT,roughness:.95}):M(c,.95),alt=M(LOOKS[st.th].ca||'#ece4d4',.95);
  const P=(x,y,z,rx,i,s=.22)=>{const p=new THREE.Mesh(PILLOW,sty==='Two-tone'&&i%2?alt:pm);p.scale.set(s*2,s*1.9,.16);p.position.set(x,y,z);p.rotation.x=rx;g.add(p);return p};
  if(h.k==='sofa'){const hs=st.it[KEY(h)],low=BUILD.sofa.st[hs.s]==='Low lounge',y=low?.55:.66,w=h.w;P(-w/2+.42,y,-.01,-.22,0);P(w/2-.42,y,-.01,-.22,1);P(-w/2+.66,y-.05,.06,-.25,1,.17)}
  else if(h.k==='diwan'){const w=h.w;P(-w/2+.35,.66,.1,.28,0);P(-w/2+.8,.66,.1,.28,1);P(-w/2+.56,.62,.03,.32,0,.17)}
@@ -966,7 +999,7 @@ function dec(str){try{const a=[...str].map(ch=>parseInt(ch,36));if(a.some(isNaN)
 function applyFinishes(){const L=LOOKS[st.th];CT.fab=SETS.fabric[L.fab][1];CT.wood=SETS.wood[L.wood][1];CT.pot=SETS.pot[L.pot][1];
  for(const z of ZONES){const[f,p]=st.z[z.k],F=FLOORS[f],m=zm[z.k].floor;m.map=texOf(F,'f'+f);m.roughness=F.r;m.color.set('#fff');m.needsUpdate=true;zm[z.k].paint.color.set(z.np?'#ece6da':PAINTS[p][1])}
  const A=ACCENTS[st.ac];if(A.d){accMat.map=texOf({d:A.d,t:1},'a'+st.ac);accMat.map.repeat.set(1,1);accMat.color.set('#fff')}else{accMat.map=null;accMat.color.set(A.c||PAINTS[st.z.living[1]][1])}accMat.needsUpdate=true;
- cabMat.color.set(CABS[st.cb][1]);topMat.color.set(TOPS[st.tp][1]);topMat.roughness=TOPS[st.tp][2];topMat.map=TOPS[st.tp][3]?MARBLE:SPECK;cabMat.map=st.cb<3?GRAIN:PLASTER;cabMat.roughness=st.cb<3?.45:.6;cabMat.needsUpdate=true;topMat.needsUpdate=true;
+ cabMat.color.set(CABS[st.cb][1]);topMat.color.set(TOPS[st.tp][1]);topMat.roughness=TOPS[st.tp][2];topMat.map=TOPS[st.tp][3]?MARBLE:SPECK;const cw=st.cb<3||CABS[st.cb][2]===2;cabMat.map=cw?GRAIN:PLASTER;cabMat.roughness=cw?.45:.6;cabMat.needsUpdate=true;topMat.needsUpdate=true;
  const idea=!!LOOKS[st.th].idea;ideaG.visible=idea;plainG.visible=!idea}
 function buildItem(it){if(it.obj){furnG.remove(it.obj);it.obj.traverse(o=>o.geometry&&o.geometry.dispose());it.obj=null}if(it.hide||(it.idea&&!LOOKS[st.th].idea))return;const b=BUILD[it.k],s=st.it[KEY(it)],col=it.cs?SETS[it.cs][s.c][1]:null;
  const g=b.f(it,b.st[s.s],col);const hx=c=>new THREE.Color(c).getHexString(),ch=col&&hx(col),wh=hx(CT.wood),fh=hx(CT.fab);
@@ -992,7 +1025,7 @@ function zoneHTML(z){const[f,p]=st.z[z.k];let h=`<h3>Floor · ${esc(FLOORS[f].n)
  return h}
 function updateUI(){
  const lk=(L,i)=>{const z=L.z;const cs=[PAINTS[z.living[1]][1],SETS.fabric[L.fab][1],SETS.wood[L.wood][1],CABS[L.cb][1],PAINTS[z.library[1]][1]];return`<button class="look" data-act="look" data-i="${i}" aria-pressed="${st.th===i}"><span class="dots">${cs.map(c=>`<i style="background:${c}"></i>`).join('')}</span><span><b>${esc(L.n)}</b><small>${esc(L.d)}</small></span></button>`};
- $('looks').innerHTML=LOOKS.map((L,i)=>L.idea?'':lk(L,i)).join('');
+ $('looks').innerHTML=LOOKS.map((L,i)=>L.pal?lk(L,i):'').join('')+'<small style="display:block;margin:10px 2px 4px;color:var(--mute)">Earlier looks</small>'+LOOKS.map((L,i)=>L.idea||L.pal?'':lk(L,i)).join('');
  $('ideas').innerHTML=LOOKS.map((L,i)=>L.idea?lk(L,i):'').join('')+`<ul class="refs">${IDEAS.map(r=>`<li><b>${esc(r.room)}</b> <small>from ${esc(r.from)}</small><br>${esc(r.what)}</li>`).join('')}</ul>`;
  const open=[...document.querySelectorAll('#zones details[open]')].map(d=>d.dataset.z);
  $('zones').innerHTML=ZONES.map(z=>`<details data-z="${z.k}" ${open.includes(z.k)||selZone===z.k?'open':''}><summary>${esc(z.n)}</summary><p class="cur">${esc(FLOORS[st.z[z.k][0]].n)}${z.np?'':' · '+esc(PAINTS[st.z[z.k][1]][0])+' walls'}</p>${zoneHTML(z)}</details>`).join('');
@@ -1134,7 +1167,7 @@ addEventListener('keydown',e=>{if(photo&&e.key==='Escape')endPhoto()});
 /* ================= START ================= */
 const fromHash=hashOf();
 let saved=null;try{saved=dec(localStorage.getItem('aluva-look')||'')}catch(e){}
-st=fromHash||saved||lookState(LOOKS.findIndex(l=>l.idea));
+st=fromHash||saved||lookState(LOOKS.findIndex(l=>l.def));
 if(innerWidth<innerHeight)cam.position.set(13,22,21);else cam.position.set(9,13,14);orbit.target.set(0,0,0);
 buildWalls();buildAll();
 $('loading').remove();
