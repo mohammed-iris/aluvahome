@@ -579,6 +579,15 @@ function facade(){if(WH<=H)return;
  B(wallG,X(778)-X(468),.22,Z(925)-Z(712),extMat,(X(468)+X(778))/2,H,(Z(712)+Z(925))/2);
  /* stone cladding beside the entrance */
  const cs=B(wallG,X(762)-X(604),2.9,.04,cladMat,(X(604)+X(762))/2,0,Z(907)+T/2+.02);cs.castShadow=false;
+ /* library: sloped tiled roof as in the render, front gable over the arched window, hipped back wing; teak rafter tails (Iris) */
+ gable(X(979)-T/2,Z(620)-T/2,X(1191)+T/2,Z(953)+T/2,H,1.55);
+ {const tail=M('#7a4a2a',.55);for(const x of[X(979)-T/2-.12,X(1191)+T/2+.12])for(let z=Z(620);z<Z(953)+.2;z+=.5)B(wallG,.5,.09,.06,tail,x+(x<X(1000)?.1:-.1),H-.08,z);
+  const x0=X(1191),x1=X(1300)+T/2+.4,z0=Z(620)-T/2-.4,z1=Z(850)+T/2+.4,rise=.9;
+  const sh=new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(x1-x0,rise)+.05,.08,z1-z0),roofMat);sh.position.set((x0+x1)/2,H+rise/2,(z0+z1)/2);sh.rotation.z=-Math.atan2(rise,x1-x0);sh.castShadow=sh.receiveShadow=true;wallG.add(sh);
+  for(let z=z0+.2;z<z1;z+=.5)B(wallG,.45,.09,.06,tail,x1-.2,H-.12,z)
+  const tri=new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(0,0),new THREE.Vector2(X(1300)+T/2-x0,0),new THREE.Vector2(0,rise*(X(1300)+T/2-x0)/(x1-x0))]));for(const z of[Z(620)-T/2,Z(850)+T/2]){const t=new THREE.Mesh(tri,extMat);t.material.side=THREE.DoubleSide;t.position.set(x0,H,z);wallG.add(t)}
+  /* courtyard's upper east wall seen above the library roof: exterior plaster, not the library's charcoal */
+  B(wallG,.02,H2-H,Z(893)-Z(721)+T,extMat,X(979)+T/2+.012,H,(Z(721)+Z(893))/2)}
  /* tiled gable roof over the tall courtyard */
  gable(X(762),Z(716),X(985),Z(898),H2,1.35);
  /* stair tower: drum continues up, banded eave and a tiled roof */
@@ -641,10 +650,6 @@ function ffBuild(){const full=WH>H;if(FLV===0&&!full)return;const cut=full?99:1.
     const fr=new THREE.Mesh(new THREE.BoxGeometry(ax==='h'?b-a:.07,.05,ax==='h'?.07:b-a),frameW);fr.position.set(ax==='h'?(a+b)/2:c,FL+sill+.025,ax==='h'?c:(a+b)/2);G.add(fr)}
    cur=b}
   fseg(ax,c,cur,end,FL-.02,hh)}
- /* library roof: flat, parapet, used as a terrace from the first floor */
- {const pt=.12,ph=1;for(const[a,b,c,d]of[[979,620,1300,850],[979,850,1191,953]]){B(G,X(c)-X(a)+T,.2,Z(d)-Z(b)+T,extMat,(X(a)+X(c))/2,H-.05,(Z(b)+Z(d))/2);const f=new THREE.Mesh(new THREE.PlaneGeometry(X(c)-X(a),Z(d)-Z(b)),zm.outdoor.floor);f.rotation.x=-Math.PI/2;f.position.set((X(a)+X(c))/2,FL+.004,(Z(b)+Z(d))/2);G.add(f)}
-  const P=(x0,z0,x1,z1)=>{const hh=top(FL+ph)-FL;if(hh>0)B(G,Math.abs(x1-x0)+pt,hh,Math.abs(z1-z0)+pt,extMat,(x0+x1)/2,FL,(z0+z1)/2)},e=T/2;
-  P(X(1300)+e,Z(620),X(1300)+e,Z(850)+e);P(X(1191)+e,Z(850)+e,X(1300)+e,Z(850)+e);P(X(1191)+e,Z(850)+e,X(1191)+e,Z(953)+e);P(X(979)-e,Z(953)+e,X(1191)+e,Z(953)+e);P(X(1109),Z(620),X(1300)+e,Z(620))}
  /* pergola over the ground-floor patio (hatched on the plan) */
  {const tk=M('#8a5a34',.55),x0=X(1108),x1=X(1300),z0=Z(397),z1=Z(620);for(const x of[x0+.06,x1-.06])B(G,.12,.22,z1-z0,tk,x,H-.02,(z0+z1)/2);for(let z=z0+.15;z<z1-.05;z+=.22)B(G,x1-x0,.12,.06,tk,(x0+x1)/2,H+.2,z)}
  /* stair drum round the upper foyer (the full-height version is in the facade) */
@@ -660,7 +665,7 @@ function ffBuild(){const full=WH>H;if(FLV===0&&!full)return;const cut=full?99:1.
    B(G,w,.03,dd,sof,cx,e-.02,cz).castShadow=false;
    for(const[ln,ax,c0]of[[w,'x',z0],[w,'x',z1],[dd,'z',x0],[dd,'z',x1]]){const f=ax==='x'?B(G,ln+.04,.16,.04,sof,cx,e-.12,c0):B(G,.04,.16,ln+.04,sof,c0,e-.12,cz);
     for(let t=.3;t<ln-.2;t+=.55){const tl=ax==='x'?B(G,.06,.09,ov-.05,tail,x0+t,e-.13,c0===z0?z0+ov/2:z1-ov/2):B(G,ov-.05,.09,.06,tail,c0===x0?x0+ov/2:x1-ov/2,e-.13,z0+t);tl.castShadow=false}}};
-  hip(351,120,497,287);hip(497,120,767,479);hip(767,300,832,390);hip(497,479,985,697);hip(986,244,1109,602);
+  hip(351,120,497,287);hip(497,120,767,479);hip(767,300,832,390);hip(497,479,772,889);hip(697,479,985,697);hip(986,244,1109,602);
   /* banded white cornice round the first-floor walls, as in the renders */
   for(const[a,b,c,d]of[[351,120,501,287],[497,120,767,479],[497,479,985,697],[986,244,1109,602]]){const x0=X(a)-T/2,x1=X(c)+T/2,z0=Z(fy(b))-T/2,z1=Z(fy(d))+T/2;B(G,x1-x0+.12,.14,z1-z0+.12,sof,(x0+x1)/2,FL-.32,(z0+z1)/2).castShadow=false}
   /* front balcony: square columns carrying a flat roof slab with a moulded cornice, metal railing */
