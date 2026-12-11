@@ -710,7 +710,12 @@ const GROUPS=[...new Set(ITEMS.map(KEY))];
 let st=null;
 function lookState(i){const L=LOOKS[i],s={th:i,z:{},ac:L.ac,cb:L.cb,tp:L.tp,it:{}};for(const z of ZONES)s.z[z.k]=[...L.z[z.k]];
  for(const k of GROUPS){const it=ITEMS.find(t=>KEY(t)===k),o=L.it[k]||{};s.it[k]={s:o.s??it.s??0,c:o.c??(it.cs==='fabric'?L.fab:it.cs==='wood'?L.wood:it.cs==='pot'?L.pot:0)}}return s}
-const enc=s=>{const a=[s.th];for(const z of ZONES)a.push(...s.z[z.k]);a.push(s.ac,s.cb,s.tp);for(const k of GROUPS)a.push(s.it[k].s,s.it[k].c);return a.map(v=>v.toString(36)).join('')};
+const flat=s=>{const a=[s.th];for(const z of ZONES)a.push(...s.z[z.k]);a.push(s.ac,s.cb,s.tp);for(const k of GROUPS)a.push(s.it[k].s,s.it[k].c);return a};
+const enc=s=>flat(s).map(v=>v.toString(36)).join('');
+/* short share code: the look, then only the settings changed from it (2-char position + 1-char value each) */
+const encS=s=>{const a=flat(s),d=flat(lookState(s.th));let o=s.th.toString(36);for(let i=1;i<a.length;i++)if(a[i]!==d[i])o+=i.toString(36).padStart(2,'0')+a[i].toString(36);return o};
+function decS(str){try{if(!/^[0-9a-z]+$/.test(str)||(str.length-1)%3)return null;const th=Math.min(parseInt(str[0],36),LOOKS.length-1),d=flat(lookState(th));for(let i=1;i<str.length;i+=3){const k=parseInt(str.slice(i,i+2),36);if(k>0&&k<d.length)d[k]=parseInt(str[i+2],36)}return dec(d.map(v=>v.toString(36)).join(''))}catch(e){return null}}
+const hashOf=()=>location.hash.startsWith('#look-')?dec(location.hash.slice(6)):location.hash.startsWith('#l')?decS(location.hash.slice(2)):null;
 function dec(str){try{const a=[...str].map(ch=>parseInt(ch,36));if(a.some(isNaN)||a.length>1+ZONES.length*2+3+GROUPS.length*2||a.length<1+ZONES.length*2+3)return null;let i=0;const s={th:Math.min(a[i++],LOOKS.length-1),z:{},it:{}},df=lookState(s.th);for(const z of ZONES)s.z[z.k]=[a[i++]%FLOORS.length,a[i++]%PAINTS.length];s.ac=a[i++]%ACCENTS.length;s.cb=a[i++]%CABS.length;s.tp=a[i++]%TOPS.length;for(const k of GROUPS){if(i>=a.length){s.it[k]=df.it[k];continue}const it=ITEMS.find(t=>KEY(t)===k);s.it[k]={s:a[i++]%BUILD[it.k].st.length,c:it.cs?a[i++]%SETS[it.cs].length:(i++,0)}}return s}catch(e){return null}}
 
 function applyFinishes(){const L=LOOKS[st.th];CT.fab=SETS.fabric[L.fab][1];CT.wood=SETS.wood[L.wood][1];CT.pot=SETS.pot[L.pot][1];
@@ -724,7 +729,7 @@ function buildItem(it){if(it.obj){furnG.remove(it.obj);it.obj.traverse(o=>o.geom
   if(h===wh||(it.cs==='wood'&&h===ch))o.material=MW(m.color.getStyle());else if(h===fh||(it.cs==='fabric'&&h===ch&&it.k!=='rug'))o.material=MF(m.color.getStyle())});
  g.position.set(X(it.x),lvAt(X(it.x),Z(it.y)),Z(it.y));g.rotation.y=(it.r||0)*Math.PI/180;furnG.add(g);it.obj=g}
 function buildAll(){applyFinishes();for(const it of ITEMS)buildItem(it);updateUI();saveHash()}
-let ht;function saveHash(){clearTimeout(ht);ht=setTimeout(()=>{try{history.replaceState(null,'','#look-'+enc(st))}catch(e){}try{localStorage.setItem('aluva-look',enc(st))}catch(e){}},300)}
+let ht;function saveHash(){clearTimeout(ht);ht=setTimeout(()=>{try{history.replaceState(null,'','#l'+encS(st))}catch(e){}try{localStorage.setItem('aluva-look',enc(st))}catch(e){}},300)}
 
 /* ================= UI ================= */
 const $=id=>document.getElementById(id);
@@ -760,7 +765,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(
  else if(a==='close'){setSel(null);updateUI()}});
 const toastEl=$('toast');let tt;function toast(m){toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),2600)}
 $('hq').setAttribute('aria-pressed',HQ);$('hq').onclick=()=>{HQ=!HQ;try{localStorage.setItem('aluva-hq',HQ?'1':'0')}catch(e){}$('hq').setAttribute('aria-pressed',HQ);sun.shadow.radius=HQ?5:3;mkComp();resize()};
-$('share').onclick=async()=>{const url=location.href.split('#')[0]+'#look-'+enc(st);try{await navigator.clipboard.writeText(url);toast('Link copied. It opens with this exact look.')}catch(e){toast(url)}};
+$('share').onclick=async()=>{const url=location.href.split('#')[0]+'#l'+encS(st);try{await navigator.clipboard.writeText(url);toast('Link copied. It opens with this exact look.')}catch(e){toast(url)}};
 /* sheet: one panel that shows rooms, looks, finishes, an item, or more */
 const PANEL=$('panel'),TB={rooms:$('bRooms'),ideas:$('bIdeas'),look:$('bLook'),more:$('bMore')},TITLES={ideas:'Our ideas',look:'Looks',rooms:'Rooms',finish:'Rooms and finishes',more:'More'};
 const sheetOpen=()=>PANEL.classList.contains('open');
@@ -879,7 +884,7 @@ $('render').onclick=()=>{closeSheet();startPhoto()};$('pclose').onclick=endPhoto
 addEventListener('keydown',e=>{if(photo&&e.key==='Escape')endPhoto()});
 
 /* ================= START ================= */
-const fromHash=location.hash.startsWith('#look-')?dec(location.hash.slice(6)):null;
+const fromHash=hashOf();
 let saved=null;try{saved=dec(localStorage.getItem('aluva-look')||'')}catch(e){}
 st=fromHash||saved||lookState(LOOKS.findIndex(l=>l.idea));
 if(innerWidth<innerHeight)cam.position.set(13,22,21);else cam.position.set(9,13,14);orbit.target.set(0,0,0);
