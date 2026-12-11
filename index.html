@@ -243,7 +243,7 @@ const WALLS=[
  /* double-height courtyard: tall front wall with long windows, and upper walls closing the volume above the ground floor */
  ['h',893,768,979,[{t:'w',a:788,b:830,sill:.4,head:6.0},{t:'w',a:853,b:895,sill:.4,head:6.0},{t:'w',a:918,b:960,sill:.4,head:6.0}],{h:H2,cut:1}], /* used in cut-away view; the full facade is built by courtFront() */
  ['v',768,721,893,[],{y0:H,h:H2}],['v',979,721,893,[],{y0:H,h:H2}],['h',721,768,979,[],{y0:H,h:H2}],
- ['h',953,979,1191,[{t:'w',a:1040,b:1130,sill:.6}]],
+ ['h',953,979,1191,[{t:'w',a:1040,b:1130,sill:.6}],{cut:1}], /* full view: arched window built in facade() */
  ['h',850,1191,1300],
  ['v',339,127,296],
  ['v',486,127,406,[{t:'d',a:220,b:285},{t:'w',a:315,b:395}]],
@@ -256,7 +256,7 @@ const WALLS=[
  ['v',979,620,953,[{t:'d',a:628,b:700},{t:'w',a:767,b:860,sill:.45}]],
  ['v',1300,620,850,[{t:'w',a:690,b:775}]],
  ['v',1191,850,953],
- ['v',693,492,721,[{t:'o',a:492,b:536},{t:'o',a:677,b:721}],{accent:'nx'}], /* TV wall: 2 m wide, centred between kitchen and foyer walls, with 7 ft lintels over the walkways either side (Iris) */
+ /* living and dining are fully open (Iris removed the partition once the TV moved) */
  ['v',595,721,907,[{t:'d',a:780,b:860}]],
  ['v',768,721,907,[{t:'w',a:766,b:860}]],
 ];
@@ -347,7 +347,7 @@ const ITEMS=[
  {id:'arm2',g:'arms',n:'Armchairs',k:'arm',x:594,y:640,r:180,cs:'fabric'},
  {id:'ctab',n:'Coffee table',k:'ctable',x:560,y:575,cs:'wood'},
  {id:'rug',n:'Rug',k:'rug',x:560,y:580,cs:'fabric'},
- {id:'tv',n:'TV and console',k:'tv',x:585,y:434,r:0,cs:'wood'},
+ {id:'tv',hide:1,n:'TV and console',k:'tv',x:585,y:434,r:0,cs:'wood'},
  {id:'dining',n:'Dining set',k:'dining',x:826,y:612,cs:'wood'},
  {id:'island',n:'Breakfast table',k:'island',x:966,y:287,cs:null},
  {id:'stools',n:'Bar stools',k:'stools',x:966,y:323,r:180,cs:'fabric'},
@@ -376,7 +376,7 @@ const ITEMS=[
  ...[612,656,700,744].map((x,i)=>({id:'pF'+i,g:'plantsF',n:'Front planters',k:'plant',x,y:935,cs:'pot',s:2})),
  /* new items go at the end so older share links still open */
  {id:'tree',hide:1,n:'Courtyard tree',k:'plant',x:948,y:875,cs:'pot',s:1,sc:2.4},
- {id:'hutch',idea:1,n:'Green glass-front dresser',k:'hutch',x:706,y:606,r:90,cs:null},
+ {id:'hutch',idea:1,n:'Green glass-front dresser',k:'hutch',x:752,y:517,r:0,cs:null},
 ];
 
 /* ================= SCENE ================= */
@@ -510,6 +510,8 @@ function facade(){if(WH<=H)return;
  /* warm wall lamps either side of the tall window, as in the renders */
  for(const lx of[X(784),X(964)]){const lp=new THREE.Group(),bk=M('#2b2622',.5,.4);B(lp,.1,.22,.06,bk,0,0,0);const gl=new THREE.Mesh(new THREE.SphereGeometry(.05,12,8),new THREE.MeshStandardMaterial({color:'#ffe2b0',emissive:'#ffc36e',emissiveIntensity:2.2}));gl.position.set(0,.17,.08);lp.add(gl);lp.position.set(lx,1.9,cz+T/2+.03);wallG.add(lp)}
  win('h',cz,wa,wb,cl+.3,2.5,false,3,2);win('h',cz,wa,wb,3.3,4.9,true,3,1);
+ /* library front gable: tall arched window to match the courtyard (Iris) */
+ {const lz=Z(953),la=X(1040),lb=X(1130);panel('h',lz,X(979)-T/2,X(1191)+T/2,WB,H,[[la,lb,.6,2.15,1]]);win('h',lz,la,lb,.6,2.15,true,3,2);cols.push({x0:X(979),x1:X(1191),z0:lz-T/2,z1:lz+T/2})}
  cols.push({x0:X(768),x1:X(979),z0:cz-T/2,z1:cz+T/2});
  /* verandah: arches on the side and front, cornice above */
  panel('v',X(484),Z(721),Z(914),0,H,[[Z(721)+.3,Z(721)+1.25,0,2.1,1],[Z(721)+1.55,Z(721)+2.5,0,2.1,1]],.3);
@@ -593,7 +595,8 @@ const pend=[];{for(const dx of[-.65,0,.65]){const x=X(KX(680))+dx,z=Z(KY(576));C
  const pl=new THREE.PointLight('#ffcf94',4,6,1.6);pl.position.set(X(KX(680)),1.75+LOW,Z(KY(576)));scene.add(pl);pend.push(pl)}
 /* living room TV wall: full-height wooden panel, 3 in (76 mm) thick, on the bedroom-side wall (Iris's marked-up plan) */
 {const x0=X(510),x1=X(661),zf=Z(406)+T/2,pm=new THREE.MeshStandardMaterial({color:'#8a5a34',map:GRAIN,roughness:.5});B(fixG,x1-x0,H-LOW,.076,pm,(x0+x1)/2,0,zf+.038);
- for(let i=1;i<6;i++)B(fixG,.006,H-LOW,.08,M('#5a3a22',.6),x0+(x1-x0)*i/6,0,zf+.038)}
+ for(let i=1;i<6;i++)B(fixG,.006,H-LOW,.08,M('#5a3a22',.6),x0+(x1-x0)*i/6,0,zf+.038);
+ B(fixG,1.45,.83,.04,M('#111',.15,.4),(x0+x1)/2,1.0,zf+.096)} /* TV on the panel, no cabinet (Iris) */
 /* bathrooms */
 function wc(x,y,r){const g=new THREE.Group();const b=C(g,.17,.2,.4,white,0,0,.05);b.scale.z=1.35;B(g,.4,.38,.16,white,0,.35,-.24);g.position.set(X(x),0,Z(y));g.rotation.y=r*Math.PI/180;fixG.add(g)}
 function vanity(x,y,r,w){const g=new THREE.Group();B(g,w,.55,.48,cabMat,0,.25,0);B(g,w+.02,.04,.5,topMat,0,.8,0);const bs=C(g,.17,.15,.1,white,0,.84,.02,24);bs.scale.z=.75;B(g,w*.8,.7,.02,new THREE.MeshStandardMaterial({color:'#dfe7ea',roughness:.05,metalness:.9}),0,1.15,-.24);g.position.set(X(x),0,Z(y));g.rotation.y=r*Math.PI/180;fixG.add(g)}
@@ -726,7 +729,7 @@ const sw=c=>c.startsWith('data:')?`url(${c})`:c;
 let selItem=null,selZone=null;
 function zoneHTML(z){const[f,p]=st.z[z.k];let h=`<h3>Floor · ${esc(FLOORS[f].n)}</h3><div class="chips">${FLOORS.map((F,i)=>chip('floor',i,i===f,`url(${fthumb[i]})`,F.n,`data-z="${z.k}"`)).join('')}</div>`;
  if(!z.np)h+=`<h3>Walls · ${esc(PAINTS[p][0])}</h3><div class="chips">${PAINTS.map((P,i)=>chip('paint',i,i===p,P[1],P[0],`data-z="${z.k}"`)).join('')}</div>`;
- if(z.k==='living')h+=`<h3>TV feature wall · ${esc(ACCENTS[st.ac].n)}</h3><div class="chips">${ACCENTS.map((A,i)=>chip('accent',i,i===st.ac,athumb[i]?`url(${athumb[i]})`:(A.c||PAINTS[p][1]),A.n)).join('')}</div>`;
+
  if(z.k==='kitchen'){h+=`<h3>Cabinets · ${esc(CABS[st.cb][0])}</h3><div class="chips">${CABS.map((P,i)=>chip('cab',i,i===st.cb,P[1],P[0])).join('')}</div><h3>Counter top · ${esc(TOPS[st.tp][0])}</h3><div class="chips">${TOPS.map((P,i)=>chip('top',i,i===st.tp,P[1],P[0])).join('')}</div>
   <h3>Copper palette</h3><div class="pal">${[['Warm white','#f5f0e8'],['Light quartz','#edeae4'],['Sage','#a3b18a'],['Walnut','#7a5235'],['Copper','#b87333'],['Teal tile','#2f6f73'],['Terracotta tile','#c0603a']].map(([n,c])=>`<span><i style="background:${c}"></i>${n}</span>`).join('')}</div>`}
  return h}
@@ -835,6 +838,8 @@ function blocked(x,z){const r=.2;if(x>X(POND[0])-r&&x<X(POND[2])+r&&z>Z(POND[1])
 function step(f,s){const fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);const dx=fx*f+rx*s,dz=fz*f+rz*s;if(!blocked(pos.x+dx,pos.z))pos.x+=dx;if(!blocked(pos.x,pos.z+dz))pos.z+=dz}
 
 /* ================= LOOP ================= */
+/* keep glass and water out of the ambient-occlusion pass, or they leave dark 'ghost' boxes behind them */
+{const ov=GTAOPass.prototype.overrideVisibility;GTAOPass.prototype.overrideVisibility=function(){ov.call(this);this.scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.transparent)o.visible=false})}}
 let comp=null;function mkComp(){comp=null;if(!HQ)return;try{const w=innerWidth,h=innerHeight;comp=new EffectComposer(ren);comp.addPass(new RenderPass(scene,cam));const ao=new GTAOPass(scene,cam,w,h);ao.updateGtaoMaterial({radius:.45,distanceExponent:1.5,thickness:1,scale:1.2,samples:12});ao.blendIntensity=.9;comp.addPass(ao);comp.addPass(new UnrealBloomPass(new THREE.Vector2(w,h),.22,.5,.92));comp.addPass(new OutputPass());comp.setSize(w,h)}catch(e){comp=null}}
 function resize(){const w=innerWidth,h=innerHeight;ren.setSize(w,h,false);if(comp)comp.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}mkComp();addEventListener('resize',resize);resize();
 const clock=new THREE.Clock(),tmp=new THREE.Vector3();
