@@ -152,15 +152,18 @@ const ROOMS=[
  {n:'Utility',r:[[1153,258,1300,397]],z:'kitchen',v:[1172,300,-2.3]},
  {n:'Powder room',r:[[979,397,1108,490]],z:'bath',v:[1000,478,-.7]},
  {n:'Wash',r:[[979,490,1108,620]],z:'bath',v:[992,512,-2.3]},
- {n:'Patio',r:[[1108,397,1300,620]],z:'outdoor',v:[1130,600,-.8],open:1},
+ {n:'Patio',r:[[1108,397,1300,620]],z:'court',v:[1130,600,-.8],open:1},
  {n:'Library',r:[[979,620,1300,850],[979,850,1191,953]],z:'library',v:[1005,645,-2.45]},
  {n:'Foyer',r:[[595,721,768,907]],z:'living',v:[660,885,0]},
  {n:'Verandah',r:[[478,721,595,914]],z:'outdoor',v:[505,830,-1.57],open:1},
- {n:'Courtyard',r:[[768,721,979,893]],z:'court',v:[785,745,-2.3],open:1},
+ {n:'Courtyard',r:[[768,721,979,893]],z:'court',v:[780,882,-.75],open:1},
 ];
 /* floor levels: these rooms sit 45 cm below the foyer, library, patio and verandah */
 const LOW=-.45,SUNK=['Living room','Dining','Kitchen','Bedroom','Toilet','Utility','Powder room','Wash','Courtyard'];
-for(const r of ROOMS)r.lv=SUNK.includes(r.n)?LOW:0;
+for(const r of ROOMS)r.lv=r.n==='Courtyard'?LOW-.3:SUNK.includes(r.n)?LOW:0; /* courtyard is a further 30 cm below dining */
+const WB=LOW-.35; /* wall bottoms */
+/* fish pond in the courtyard (px rect) */
+const POND=[792,738,925,848];
 /* rounded steps between levels: [x0,y0,x1,y1 px, top level m]; each lower slab is larger and sits under the one above */
 const STEPS=[
  [592,690,698,721,-.15],[578,668,712,721,-.30],
@@ -183,7 +186,7 @@ const WALLS=[
  ['h',721,486,768,[{t:'o',a:602,b:688}]],
  ['h',907,595,768],
  /* double-height courtyard: tall front wall with long windows, and upper walls closing the volume above the ground floor */
- ['h',893,768,979,[{t:'w',a:788,b:830,sill:.4,head:6.0},{t:'w',a:853,b:895,sill:.4,head:6.0},{t:'w',a:918,b:960,sill:.4,head:6.0}],{h:H2}],
+ ['h',893,768,979,[{t:'w',a:788,b:830,sill:.4,head:6.0},{t:'w',a:853,b:895,sill:.4,head:6.0},{t:'w',a:918,b:960,sill:.4,head:6.0}],{h:H2,cut:1}], /* used in cut-away view; the full facade is built by courtFront() */
  ['v',768,721,893,[],{y0:H,h:H2}],['v',979,721,893,[],{y0:H,h:H2}],['h',721,768,979,[],{y0:H,h:H2}],
  ['h',953,979,1191,[{t:'w',a:1040,b:1130,sill:.6}]],
  ['h',850,1191,1300],
@@ -194,7 +197,7 @@ const WALLS=[
  ['v',1300,258,397,[{t:'w',a:270,b:350}]],
  ['v',979,397,500],
  ['v',1108,397,620,[{t:'w',a:505,b:548,sill:1.2}]],
- ['v',1300,397,620],
+ ['v',1300,397,620,[],{h:1.8}], /* patio: open grass garden behind a low garden wall */
  ['v',979,620,953,[{t:'d',a:628,b:700},{t:'w',a:767,b:860,sill:.45}]],
  ['v',1300,620,850,[{t:'w',a:690,b:775}]],
  ['v',1191,850,953],
@@ -264,21 +267,21 @@ const LOOKS=[
   z:{living:[5,3],kitchen:[5,0],library:[1,2],bedroom:[1,3],bath:[5,0],outdoor:[3,0]},ac:2,cb:4,tp:1,fab:1,wood:3,pot:1,it:{}},
  {n:'French Mediterranean',d:'Terracotta, whitewash and Provence blue',
   z:{living:[12,9],kitchen:[12,9],library:[14,10],bedroom:[13,10],bath:[6,9],outdoor:[12,0]},ac:4,cb:6,tp:1,fab:10,wood:8,pot:0,
-  it:{sofaC:{s:0},sofaT:{s:3},arms:{s:2},ctab:{s:1},dining:{s:0,c:8},stools:{s:1},bed:{s:2,c:12},shelves:{c:7},readchair:{c:12},plantsC:{s:1}}},
+  it:{sofaC:{s:4},sofaT:{s:3},arms:{s:2},ctab:{s:1},dining:{s:0,c:8},stools:{s:1},bed:{s:2,c:12},shelves:{c:7},readchair:{c:12},plantsC:{s:1}}},
  {n:'English countryside',d:'Oak boards, cream, heritage green and rose',
   z:{living:[13,11],kitchen:[3,11],library:[13,12],bedroom:[13,11],bath:[8,11],outdoor:[10,0]},ac:3,cb:7,tp:3,fab:11,wood:0,pot:1,
-  it:{sofaC:{s:1},sofaT:{s:1},arms:{s:1},ctab:{s:0},dining:{s:0},stools:{s:1},bed:{s:0,c:2},shelves:{c:1},readchair:{c:7},plantsC:{s:1}}},
+  it:{sofaC:{s:4},sofaT:{s:1},arms:{s:1},ctab:{s:0},dining:{s:0},stools:{s:1},bed:{s:0,c:2},shelves:{c:1},readchair:{c:7},plantsC:{s:1}}},
 ];
 
 /* ================= FURNITURE ================= */
 /* x,y px; r = facing in degrees (0 faces south/down the plan, 90 east, 180 north, -90 west). g = shared style group */
 const ITEMS=[
- {id:'sofaC',n:'Curved sofa',k:'sofa',x:458,y:580,r:90,w:1.7,s:0,cs:'fabric'},
- {id:'sofaT',n:'Three-seater sofa',k:'sofa',x:555,y:508,r:0,w:1.7,s:1,cs:'fabric'},
+ {id:'sofaC',n:'Stair-side sofa',k:'sofa',x:452,y:565,r:90,w:1.5,s:4,cs:'fabric'},
+ {id:'sofaT',n:'Sofa',k:'sofa',x:560,y:512,r:0,w:1.5,s:1,cs:'fabric'},
  {id:'arm1',g:'arms',n:'Armchairs',k:'arm',x:535,y:640,r:180,cs:'fabric'},
  {id:'arm2',g:'arms',n:'Armchairs',k:'arm',x:594,y:640,r:180,cs:'fabric'},
- {id:'ctab',n:'Coffee table',k:'ctable',x:557,y:582,cs:'wood'},
- {id:'rug',n:'Rug',k:'rug',x:557,y:588,cs:'fabric'},
+ {id:'ctab',n:'Coffee table',k:'ctable',x:540,y:578,cs:'wood'},
+ {id:'rug',n:'Rug',k:'rug',x:535,y:585,cs:'fabric'},
  {id:'tv',n:'TV and console',k:'tv',x:670,y:566,r:-90,cs:'wood'},
  {id:'dining',n:'Dining set',k:'dining',x:826,y:612,cs:'wood'},
  {id:'island',n:'Breakfast island',k:'island',x:969,y:286,cs:null},
@@ -304,10 +307,10 @@ const ITEMS=[
  {id:'pL',g:'plantsL',n:'Library plants',k:'plant',x:1165,y:858,cs:'pot',s:3},
  {id:'pL2',g:'plantsL',n:'Library plants',k:'plant',x:1185,y:645,cs:'pot',s:3},
  ...[760,792,825,858].map((y,i)=>({id:'pC'+i,g:'plantsC',n:'Courtyard plants',k:'plant',x:948,y,cs:'pot',s:0,sc:1.15})),
- {id:'pC4',g:'plantsC',n:'Courtyard plants',k:'plant',x:830,y:862,cs:'pot',s:0,sc:1.3},
+ {id:'pC4',g:'plantsC',n:'Courtyard plants',k:'plant',x:885,y:875,cs:'pot',s:0,sc:1.3},
  ...[612,656,700,744].map((x,i)=>({id:'pF'+i,g:'plantsF',n:'Front planters',k:'plant',x,y:935,cs:'pot',s:2})),
  /* new items go at the end so older share links still open */
- {id:'tree',n:'Courtyard tree',k:'plant',x:865,y:795,cs:'pot',s:1,sc:2.4},
+ {id:'tree',n:'Courtyard tree',k:'plant',x:948,y:875,cs:'pot',s:1,sc:2.4},
 ];
 
 /* ================= SCENE ================= */
@@ -369,8 +372,24 @@ for(const q of RECTS){const lv=q.room.lv;floorMesh([[q.x0,q.z0],[q.x1,q.z0],[q.x
 function rstep(x0,z0,x1,z1,yb,yt,r=.14){const sh=new THREE.Shape(),q=Math.min(r,(x1-x0)/2,(z1-z0)/2);sh.moveTo(x0+q,z0);sh.lineTo(x1-q,z0);sh.quadraticCurveTo(x1,z0,x1,z0+q);sh.lineTo(x1,z1-q);sh.quadraticCurveTo(x1,z1,x1-q,z1);sh.lineTo(x0+q,z1);sh.quadraticCurveTo(x0,z1,x0,z1-q);sh.lineTo(x0,z0+q);sh.quadraticCurveTo(x0,z0,x0+q,z0);
  const g=new THREE.ExtrudeGeometry(sh,{depth:yt-yb-.012,bevelEnabled:true,bevelThickness:.012,bevelSize:.012,bevelSegments:3,curveSegments:12});g.rotateX(Math.PI/2);const m=new THREE.Mesh(g,zm.living.floor);m.position.y=yt-.012;m.castShadow=m.receiveShadow=true;floorG.add(m)}
 for(const t of STEPS)rstep(X(t[0]),Z(t[1]),X(t[2]),Z(t[3]),LOW,t[4]);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(80,80),new THREE.MeshStandardMaterial({map:(()=>{const t=texOf(LAWN,'lawn').clone();t.repeat.set(16,16);t.needsUpdate=true;return t})(),roughness:1}));
-ground.rotation.x=-Math.PI/2;ground.position.y=LOW-.012;ground.receiveShadow=true;scene.add(ground);
+/* ground with a hole over the lower courtyard */
+let ground;{const cq=RECTS.find(q=>q.room.n==='Courtyard'),sh=new THREE.Shape([new THREE.Vector2(-40,-40),new THREE.Vector2(40,-40),new THREE.Vector2(40,40),new THREE.Vector2(-40,40)]);sh.holes.push(new THREE.Path([new THREE.Vector2(cq.x0,cq.z0),new THREE.Vector2(cq.x0,cq.z1),new THREE.Vector2(cq.x1,cq.z1),new THREE.Vector2(cq.x1,cq.z0)]));
+ const sg=new THREE.ShapeGeometry(sh),p=sg.attributes.position,pos=[],uv=[];for(let k=0;k<p.count;k++){pos.push(p.getX(k),LOW-.012,p.getY(k));uv.push(p.getX(k),-p.getY(k))}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(sg.index);g.computeVertexNormals();
+ const gm=new THREE.MeshStandardMaterial({map:texOf(LAWN,'lawn'),roughness:1,side:THREE.DoubleSide});ground=new THREE.Mesh(g,gm);ground.receiveShadow=true;scene.add(ground);
+ /* 30 cm drop from the dining floor into the courtyard */
+ const rk=B(scene,cq.x1-cq.x0,.3,.04,plinthMat,(cq.x0+cq.x1)/2,LOW-.3,cq.z0+.02);rk.castShadow=false}
+/* fish pond: stone kerb, water, koi and lily pads */
+const koi=[];{const [a,b,c,d]=POND,x0=X(a),z0=Z(b),x1=X(c),z1=Z(d),fl=LOW-.3,r=.35;
+ const rr=(x0,z0,x1,z1,q)=>{const s=new THREE.Shape();s.moveTo(x0+q,z0);s.lineTo(x1-q,z0);s.quadraticCurveTo(x1,z0,x1,z0+q);s.lineTo(x1,z1-q);s.quadraticCurveTo(x1,z1,x1-q,z1);s.lineTo(x0+q,z1);s.quadraticCurveTo(x0,z1,x0,z1-q);s.lineTo(x0,z0+q);s.quadraticCurveTo(x0,z0,x0+q,z0);return s};
+ const ring=rr(x0,z0,x1,z1,r),hole=rr(x0+.18,z0+.18,x1-.18,z1-.18,r-.15);ring.holes.push(hole);
+ const kg=new THREE.ExtrudeGeometry(ring,{depth:.38,bevelEnabled:true,bevelThickness:.015,bevelSize:.015,bevelSegments:2,curveSegments:16});kg.rotateX(Math.PI/2);const kerb=new THREE.Mesh(kg,M('#bdb4a6',.8));kerb.position.y=fl+.4;kerb.castShadow=kerb.receiveShadow=true;scene.add(kerb);
+ const ig=new THREE.ShapeGeometry(rr(x0+.18,z0+.18,x1-.18,z1-.18,r-.15),16);ig.rotateX(Math.PI/2);
+ const bot=new THREE.Mesh(ig,M('#2c3a33',.9));bot.position.y=fl-.25;bot.material.side=THREE.DoubleSide;scene.add(bot);
+ const wat=new THREE.Mesh(ig.clone(),new THREE.MeshPhysicalMaterial({color:'#3f6f6c',roughness:.04,metalness:.1,transparent:true,opacity:.6,side:THREE.DoubleSide}));wat.position.y=fl+.3;scene.add(wat);
+ const kc=['#e8622a','#f2efe6','#e8622a','#d9452b','#f0a030','#f2efe6'];const cx=(x0+x1)/2,cz=(z0+z1)/2,ax=(x1-x0)/2-.45,az=(z1-z0)/2-.4;
+ kc.forEach((c,i)=>{const f=new THREE.Group();E(f,.045,.035,.14,M(c,.5),0,0,0);const t=E(f,.006,.03,.06,M(c,.5),0,0,-.16);t.rotation.x=.3;scene.add(f);koi.push({f,ph:i*1.05,sp:.25+(i%3)*.08,rx:ax*(.5+(i%2)*.45),rz:az*(.4+(i%3)*.25),cx,cz,y:fl+.18+(i%2)*.06})});
+ const pad=M('#4f7d3a',.6);for(let i=0;i<7;i++){const a=i*.9,l=new THREE.Mesh(new THREE.CylinderGeometry(.11+i%3*.03,.11+i%3*.03,.008,16,1,false,.3,6),pad);l.position.set(cx+Math.cos(a)*ax*.8,fl+.305,cz+Math.sin(a*1.3)*az*.8);scene.add(l)}
+ E(scene,.05,.05,.05,M('#f6d6e2',.6),cx+ax*.7,fl+.33,cz-az*.4)}
 for(let k=0;k<2;k++)B(scene,X(595)-X(478),.3-.15*k,.3,plinthMat,(X(478)+X(595))/2,-.45,Z(914)+.15+k*.3);
 
 /* --- walls --- */
@@ -385,21 +404,57 @@ function glass(ax,c,a,b,y0,y1,block){y1=Math.min(y1,WH);if(y1<=y0)return;const h
  const f=new THREE.Mesh(new THREE.BoxGeometry(h?L:.06,.05,h?.06:L),frameMat);f.position.set(h?mid:c,y0+.025,h?c:mid);wallG.add(f);
 if(block)cols.push(h?{x0:a,x1:b,z0:c-.05,z1:c+.05}:{x0:c-.05,x1:c+.05,z0:a,z1:b})}
 function buildWalls(){scene.remove(wallG);wallG.traverse(o=>o.geometry&&o.geometry.dispose());wallG=new THREE.Group();cols=[];scene.add(wallG);
- for(const[ax,lp,ap,bp,ops=[],o={}]of WALLS){const cv2=ax==='h'?X:Z,c=(ax==='h'?Z:X)(lp),hh=o.h||H;let cur=cv2(ap)-T/2;const end=cv2(bp)+T/2;
-  for(const p of [...ops].sort((p,q)=>p.a-q.a)){const a=cv2(p.a),b=cv2(p.b);seg(ax,c,cur,a,o.y0??LOW,hh,true,o);
+ for(const[ax,lp,ap,bp,ops=[],o={}]of WALLS){if(o.cut&&WH>H)continue;const cv2=ax==='h'?X:Z,c=(ax==='h'?Z:X)(lp),hh=o.h||H;let cur=cv2(ap)-T/2;const end=cv2(bp)+T/2;
+  for(const p of [...ops].sort((p,q)=>p.a-q.a)){const a=cv2(p.a),b=cv2(p.b);seg(ax,c,cur,a,o.y0??WB,hh,true,o);
    const m=(a+b)/2,d=T/2+.2,sides=(ax==='h'?[roomAt(m,c-d),roomAt(m,c+d)]:[roomAt(c-d,m),roomAt(c+d,m)]).filter(Boolean).map(r=>r.lv),lo=sides.length?Math.min(...sides):0,hi=sides.length?Math.max(...sides):0;
    const base=p.t==='w'?lo:p.t==='s'?lo:hi;
    const sill=p.t==='w'?(p.sill??.9):0,head=base+(p.t==='d'?2.1:p.t==='w'?(p.head??2.1):2.4);
-   seg(ax,c,a,b,LOW,base+sill,sill>.3,o);seg(ax,c,a,b,head,hh,false,o);
+   seg(ax,c,a,b,WB,base+sill,sill>.3,o);seg(ax,c,a,b,head,hh,false,o);
    if(p.t==='w'||p.t==='s')glass(ax,c,a,b,base+sill,head,p.t==='w');cur=b}
-  seg(ax,c,cur,end,o.y0??LOW,hh,true,o)}
+  seg(ax,c,cur,end,o.y0??WB,hh,true,o)}
  /* curved stair wall */
  const n=28,R=SCm.ro+T/2-.02;for(let i=0;i<n;i++){const a0=Math.PI/2+i*Math.PI/n,a1=a0+Math.PI/n,p0=[SCm.x+Math.cos(a0)*R,SCm.z-Math.sin(a0)*R],p1=[SCm.x+Math.cos(a1)*R,SCm.z-Math.sin(a1)*R];
   const L=Math.hypot(p1[0]-p0[0],p1[1]-p0[1])+.02,m=new THREE.Mesh(new THREE.BoxGeometry(L,Math.min(H,WH)-LOW,T),[extMat,extMat,extMat,extMat,extMat,zm.living.paint]);
   m.position.set((p0[0]+p1[0])/2,(Math.min(H,WH)+LOW)/2,(p0[1]+p1[1])/2);m.rotation.y=-Math.atan2(p1[1]-p0[1],p1[0]-p0[0]);m.castShadow=m.receiveShadow=true;wallG.add(m)}
  /* verandah column */
- B(wallG,.3,Math.min(H,WH),.3,extMat,X(492),0,Z(902));
+ facade();
  ceilG.visible=WH>=H&&mode==='walk'}
+/* ================= FACADE (from elevation A and the renders) ================= */
+const tileTex=gtex((g,N,R)=>{g.fillStyle='#7d6252';g.fillRect(0,0,N,N);const rows=16,h=N/rows;for(let r=0;r<rows;r++){for(let x=(r%2)*16;x<N;x+=32){g.fillStyle=hex2('#8a6c5a',.85+R()*.3);g.fillRect(x+1,r*h+1,30,h-2);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(x,r*h+h-3,32,3)}}},1);
+const roofMat=new THREE.MeshStandardMaterial({map:tileTex,roughness:.75});tileTex.repeat.set(4,4);
+const trimMat=M('#7a4a2a',.55),cladMat=new THREE.MeshStandardMaterial({map:gtex(clad,1),roughness:.9}),frameW=M('#7a4a2a',.5);
+cladMat.map.repeat.set(1,1.5);
+function panel(ax,c,a,b,yb,yt,holes,th=T){const sh=new THREE.Shape([new THREE.Vector2(0,0),new THREE.Vector2(b-a,0),new THREE.Vector2(b-a,yt-yb),new THREE.Vector2(0,yt-yb)]);
+ for(const h of holes){const u0=h[0]-a,u1=h[1]-a,v0=h[2]-yb,v1=h[3]-yb,p=new THREE.Path();p.moveTo(u0,v0);p.lineTo(u1,v0);p.lineTo(u1,v1);if(h[4])p.absarc((u0+u1)/2,v1,(u1-u0)/2,0,Math.PI,false);else p.lineTo(u0,v1);p.lineTo(u0,v0);sh.holes.push(p)}
+ const g=new THREE.ExtrudeGeometry(sh,{depth:th,bevelEnabled:false,curveSegments:20}),m=new THREE.Mesh(g,extMat);m.castShadow=m.receiveShadow=true;
+ if(ax==='h')m.position.set(a,yb,c-th/2);else{m.rotation.y=-Math.PI/2;m.position.set(c+th/2,yb,a)}wallG.add(m);return m}
+function win(ax,c,a,b,y0,y1,arch,cols=3,rows=2){const G=new THREE.Group(),w=b-a,top=arch?y1+w/2:y1,gl=new THREE.Mesh(new THREE.BoxGeometry(w,top-y0,.02),glassMat);gl.position.set(w/2,(y0+top)/2,0);G.add(gl);
+ for(let i=0;i<=cols;i++)B(G,.06,y1-y0,.08,frameW,i*w/cols,y0,0);for(let j=0;j<=rows;j++)B(G,w,.06,.08,frameW,w/2,y0+(y1-y0)*j/rows-.03,0);
+ if(arch){for(let k=0;k<16;k++){const a0=k/16*Math.PI,a1=(k+1)/16*Math.PI,r=w/2,mx=w/2+Math.cos((a0+a1)/2)*r,my=y1+Math.sin((a0+a1)/2)*r,s=new THREE.Mesh(new THREE.BoxGeometry(.07,.07,r*(a1-a0)+.02),frameW);s.position.set(mx,my,0);s.rotation.set((a0+a1)/2,Math.PI/2,0);G.add(s)}for(const k of[.25,.5,.75]){const ang=k*Math.PI,s=new THREE.Mesh(new THREE.BoxGeometry(.05,w/2,.07),frameW);s.position.set(w/2+Math.cos(ang)*w/4,y1+Math.sin(ang)*w/4,0);s.rotation.z=ang-Math.PI/2;G.add(s)}}
+ if(ax==='h')G.position.set(a,0,c);else{G.rotation.y=-Math.PI/2;G.position.set(c,0,a)}wallG.add(G)}
+function gable(x0,z0,x1,z1,eave,rise){const w=x1-x0,cx=(x0+x1)/2,L=z1-z0,sl=Math.hypot(w/2,rise),an=Math.atan2(rise,w/2);
+ for(const s of[-1,1]){const r=new THREE.Mesh(new THREE.BoxGeometry(sl+.35,.08,L+.4),roofMat);r.position.set(cx+s*(w/4+.1*Math.cos(an)),eave+rise/2,(z0+z1)/2);r.rotation.z=-s*an;r.castShadow=r.receiveShadow=true;wallG.add(r);
+  for(const z of[z0-.2,z1+.2]){const f=new THREE.Mesh(new THREE.BoxGeometry(sl+.35,.18,.05),trimMat);f.position.set(cx+s*(w/4+.1*Math.cos(an)),eave+rise/2-.08,z);f.rotation.z=-s*an;wallG.add(f)}}
+ const tri=new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(-w/2,0),new THREE.Vector2(w/2,0),new THREE.Vector2(0,rise)]));for(const z of[z0,z1]){const t=new THREE.Mesh(tri,extMat);t.material.side=THREE.DoubleSide;t.position.set(cx,eave,z);t.castShadow=true;wallG.add(t)}}
+function facade(){if(WH<=H)return;
+ /* courtyard front: tall ground window, arched window above (elevation A, W3A and W3C) */
+ const cz=Z(893),cl=LOW-.3,wa=X(800),wb=X(948);
+ panel('h',cz,X(768)-T/2,X(979)+T/2,cl,H2,[[wa,wb,cl+.3,2.5,0],[wa,wb,3.3,4.9,1]]);
+ win('h',cz,wa,wb,cl+.3,2.5,false,3,2);win('h',cz,wa,wb,3.3,4.9,true,3,1);
+ cols.push({x0:X(768),x1:X(979),z0:cz-T/2,z1:cz+T/2});
+ /* verandah: arches on the side and front, cornice above */
+ panel('v',X(484),Z(721),Z(914),0,H,[[Z(721)+.3,Z(721)+1.25,0,2.1,1],[Z(721)+1.55,Z(721)+2.5,0,2.1,1]],.3);
+ panel('h',Z(912),X(478),X(598),0,H,[[X(478)+.3,X(598)-.3,0,2.15,1]],.3);
+ B(wallG,X(778)-X(468),.22,Z(925)-Z(712),extMat,(X(468)+X(778))/2,H,(Z(712)+Z(925))/2);
+ /* stone cladding beside the entrance */
+ const cs=B(wallG,X(762)-X(604),2.9,.04,cladMat,(X(604)+X(762))/2,0,Z(907)+T/2+.02);cs.castShadow=false;
+ /* tiled gable roofs: library front gable and the tall courtyard gable */
+ gable(X(975),Z(690),X(1195),Z(960),H+.12,1.1);
+ gable(X(762),Z(716),X(985),Z(898),H2,1.35);
+ /* stair tower: drum continues up, banded eave and a tiled roof */
+ const R=SCm.ro+T/2,dr=new THREE.Mesh(new THREE.CylinderGeometry(R,R,3.4,40,1,true,Math.PI,Math.PI),extMat);dr.material.side=THREE.DoubleSide;dr.position.set(SCm.x,H+1.7,SCm.z);dr.castShadow=true;wallG.add(dr);
+ const band=new THREE.Mesh(new THREE.CylinderGeometry(R+.25,R+.25,.3,40,1,false,Math.PI,Math.PI),extMat);band.position.set(SCm.x,H+3.4+.15,SCm.z);wallG.add(band);
+ const cone=new THREE.Mesh(new THREE.ConeGeometry(R+.45,1.5,40,1,true,Math.PI,Math.PI),roofMat);cone.material.side=THREE.DoubleSide;cone.position.set(SCm.x,H+3.7+.75,SCm.z);cone.castShadow=true;wallG.add(cone)}
 /* ceilings for walk mode */
 const ceilG=new THREE.Group();scene.add(ceilG);
 {const cm=M('#fbfaf7',.95);cm.emissive.set('#f3efe8');cm.emissiveIntensity=.18;cm.side=THREE.DoubleSide;for(const q of RECTS){if(q.room.open&&q.room.n!=='Courtyard')continue;const m=new THREE.Mesh(new THREE.PlaneGeometry(q.x1-q.x0,q.z1-q.z0),cm);m.rotation.x=Math.PI/2;m.position.set((q.x0+q.x1)/2,q.room.n==='Courtyard'?H2:H,(q.z0+q.z1)/2);ceilG.add(m)}}
@@ -453,9 +508,20 @@ function sofa(w,st,fab,arms=[1,1]){const g=new THREE.Group(),d=.9,F=M(fab,.95),W
  B(g,w,low?.3:.46,.2,F,0,lh+.2,-d/2+.1);
  for(const[s,on]of[[-1,arms[0]],[1,arms[1]]]){if(!on)continue;if(st==='Rounded'){const c=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,d,16),F);c.rotation.x=Math.PI/2;c.position.set(s*(w/2-.14),lh+.36,0);c.castShadow=true;g.add(c)}else B(g,aw,(st==='Tuxedo'?.66:.5)-lh-.2+.2,d,F,s*(w/2-aw/2),lh,0)}
  return g}
+function arcSofa(fab){/* curved sofa concentric with the spiral stair; origin sits OFF m west of the stair centre */
+ const g=new THREE.Group(),F=M(fab,.95),W=M(CT.wood,.6),OFF=.38,Rb=Math.min(1.04,SCm.ri-.08),bt=.17,Rf=.36,sp=1.15,a0=Math.PI/2-sp,a1=Math.PI/2+sp,lh=.1;
+ const ring=(r0,r1,b0,b1,y,h,m,bev=.025)=>{const sh=new THREE.Shape();sh.absarc(0,0,r1,b0,b1,false);sh.absarc(0,0,r0,b1,b0,true);
+  const geo=new THREE.ExtrudeGeometry(sh,{depth:h-2*bev,bevelEnabled:bev>0,bevelSize:bev,bevelThickness:bev,bevelSegments:3,curveSegments:48});
+  const o=new THREE.Mesh(geo,m);o.rotation.x=-Math.PI/2;o.position.set(0,y+bev,OFF);o.castShadow=o.receiveShadow=true;g.add(o);return o};
+ for(const a of[a0+.08,Math.PI/2,a1-.08])for(const r of[Rf+.08,Rb-.1])C(g,.025,.02,lh,W,Math.cos(a)*r,0,OFF-Math.sin(a)*r,8);
+ ring(Rf,Rb,a0,a1,lh,.2,F,.02);
+ const n=3,ga=.018;for(let i=0;i<n;i++){const b0=a0+.06+(a1-a0-.12)*i/n+ga,b1=a0+.06+(a1-a0-.12)*(i+1)/n-ga;ring(Rf+.02,Rb-bt,b0,b1,lh+.2,.16,F,.03);ring(Rb-bt-.13,Rb-bt+.01,b0,b1,lh+.36,.34,F,.04)}
+ ring(Rb-bt,Rb,a0,a1,lh+.2,.48,F,.03);
+ for(const a of[a0,a1])ring(Rf,Rb,a-(a===a0?0:.07),a+(a===a0?.07:0),lh+.2,.26,F,.025);
+ return g}
 function chair(fab,st='Upholstered'){const g=new THREE.Group(),F=M(fab,.9),W=M(CT.wood,.6);legs(g,.44,.44,.44,W,.03,.018);B(g,.46,.06,.46,F,0,.44,0);B(g,.44,.48,.05,F,0,.5,-.2);return g}
 const BUILD={
- sofa:{st:['Curved','Tuxedo','Low lounge','Rounded'],f:(it,st,c)=>sofa(it.w,st,c)},
+ sofa:{st:['Curved','Tuxedo','Low lounge','Rounded','Arc (stair)'],f:(it,st,c)=>st==='Arc (stair)'?arcSofa(c):sofa(it.w,st,c)},
  arm:{st:['Tub','Lounge','Cane'],f:(it,st,c)=>{const g=new THREE.Group(),F=M(c,.92);
   if(st==='Lounge')return sofa(.85,'Tuxedo',c);
   if(st==='Tub'){C(g,.36,.33,.42,F);C(g,.33,.33,.08,M(c,.98),0,.42,0);const sh=new THREE.Mesh(new THREE.CylinderGeometry(.38,.36,.74,24,1,true,Math.PI/2,Math.PI),F);sh.material.side=THREE.DoubleSide;sh.position.y=.37;sh.castShadow=true;g.add(sh);return g}
@@ -618,7 +684,7 @@ cv.addEventListener('pointerup',e=>{if(!drag)return;const moved=Math.hypot(e.cli
  setSel(null);selZone=zk&&zk!=='court'?zk:null;updateUI();if(selZone){const p=$('panel');if(p.hidden){p.hidden=false;tp.setAttribute('aria-pressed','true')}const d=document.querySelector(`#zones details[data-z="${selZone}"]`);if(d){d.open=true;d.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}}});
 cv.addEventListener('wheel',e=>{if(mode!=='walk')return;e.preventDefault();step(-Math.sign(e.deltaY)*.35,0)},{passive:false});
 let glide=null;
-function blocked(x,z){const r=.2;for(const c of cols)if(x>c.x0-r&&x<c.x1+r&&z>c.z0-r&&z<c.z1+r)return true;const dx=x-SCm.x,d=Math.hypot(dx,z-SCm.z);if(dx<.05&&d>SCm.ri-.12&&d<SCm.ro+.35)return true;return Math.abs(x)>25||Math.abs(z)>25}
+function blocked(x,z){const r=.2;if(x>X(POND[0])-r&&x<X(POND[2])+r&&z>Z(POND[1])-r&&z<Z(POND[3])+r)return true;for(const c of cols)if(x>c.x0-r&&x<c.x1+r&&z>c.z0-r&&z<c.z1+r)return true;const dx=x-SCm.x,d=Math.hypot(dx,z-SCm.z);if(dx<.05&&d>SCm.ri-.12&&d<SCm.ro+.35)return true;return Math.abs(x)>25||Math.abs(z)>25}
 function step(f,s){const fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);const dx=fx*f+rx*s,dz=fz*f+rz*s;if(!blocked(pos.x+dx,pos.z))pos.x+=dx;if(!blocked(pos.x,pos.z+dz))pos.z+=dz}
 
 /* ================= LOOP ================= */
@@ -626,6 +692,7 @@ let comp=null;function mkComp(){comp=null;if(!HQ)return;try{const w=innerWidth,h
 function resize(){const w=innerWidth,h=innerHeight;ren.setSize(w,h,false);if(comp)comp.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}mkComp();addEventListener('resize',resize);resize();
 const clock=new THREE.Clock(),tmp=new THREE.Vector3();
 ren.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);
+ {const t=clock.elapsedTime;for(const k of koi){const a=t*k.sp+k.ph,x=k.cx+Math.cos(a)*k.rx,z=k.cz+Math.sin(a)*k.rz;k.f.position.set(x,k.y,z);k.f.rotation.y=Math.atan2(-Math.sin(a)*k.rx,Math.cos(a)*k.rz)}}
  if(photo){photoStep();return}
  if(mode==='walk'){const sp=2.2*dt;let f=0,s=0;if(keys.w||keys.arrowup||keys.padf)f+=sp;if(keys.s||keys.arrowdown||keys.padb)f-=sp;if(keys.a)s-=sp;if(keys.d)s+=sp;if(keys.arrowleft||keys.q||keys.padl)yaw+=1.6*dt;if(keys.arrowright||keys.e||keys.padr)yaw-=1.6*dt;
   if(f||s){glide=null;step(f,s)}
