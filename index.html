@@ -218,7 +218,8 @@ const WB=LOW-.35; /* wall bottoms */
 const POND=[768,764,979,893]; /* pond shrunk: the first 60 cm along the dining edge is the bay seat */
 /* rounded steps between levels: [x0,y0,x1,y1 px, top level m]; each lower slab is larger and sits under the one above */
 const STEPS=[
- [592,690,698,721,-.15],[578,668,712,721,-.30],
+ /* living: the foyer floor runs on as a flush landing, steps sit inside the living room (Iris chose) */
+ [578,658,712,721,-.30],[585,679,705,721,-.15],[592,700,698,721,0],
  [948,618,979,710,-.15],[926,606,979,722,-.30],
 ];
 /* curved stair: centre, inner/outer radius (px) */
