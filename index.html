@@ -368,9 +368,9 @@ const ITEMS=[
  {id:'patiochair',n:'Patio chair',k:'arm',x:1160,y:470,r:45,s:2,cs:'fabric'},
  {id:'console',n:'Foyer console',k:'console',x:680,y:884,r:180,cs:'wood'},
  {id:'pB',n:'Bedroom plant',k:'plant',x:615,y:380,cs:'pot',s:1},
- {id:'pP',n:'Patio plant',k:'plant',x:1182,y:585,cs:'pot',s:0},
+ {id:'pP',hide:1,n:'Patio plant',k:'plant',x:1182,y:585,cs:'pot',s:0},
  {id:'pL',g:'plantsL',n:'Library plants',k:'plant',x:1165,y:858,cs:'pot',s:3},
- {id:'pL2',g:'plantsL',n:'Library plants',k:'plant',x:1185,y:645,cs:'pot',s:3},
+ {id:'pL2',hide:1,g:'plantsL',n:'Library plants',k:'plant',x:1185,y:645,cs:'pot',s:3},
  ...[760,792,825,858].map((y,i)=>({id:'pC'+i,g:'plantsC',hide:1,n:'Courtyard plants',k:'plant',x:948,y,cs:'pot',s:0,sc:1.15})),
  {id:'pC4',g:'plantsC',hide:1,n:'Courtyard plants',k:'plant',x:885,y:875,cs:'pot',s:0,sc:1.3},
  ...[612,656,700,744].map((x,i)=>({id:'pF'+i,g:'plantsF',n:'Front planters',k:'plant',x,y:935,cs:'pot',s:2})),
@@ -680,7 +680,7 @@ const BUILD={
  dress:{st:['With mirror','Floating desk'],f:(it,st,c)=>{const g=new THREE.Group(),W=M(c,.55);if(st==='With mirror'){legs(g,1.1,.38,.72,W,.04,.02);B(g,1.2,.06,.4,W,0,.72,0);B(g,.7,.9,.02,new THREE.MeshStandardMaterial({color:'#dfe7ea',roughness:.05,metalness:.9}),0,.95,-.18)}else B(g,1.3,.2,.4,W,0,.65,0);
   C(g,.18,.18,.45,M(CT.fab,.9),0,0,.5);return g}},
  side:{st:['Drawer','Round'],f:(it,st,c)=>{const g=new THREE.Group(),W=M(c,.55);if(st==='Round')C(g,.22,.22,.52,W,0,0,0,24);else{B(g,.45,.5,.4,W);B(g,.36,.01,.01,black,0,.32,.2)}C(g,.04,.06,.25,brass,0,.52,0,10);C(g,.1,.15,.2,new THREE.MeshStandardMaterial({color:'#f2e6cf',emissive:'#ffcc88',emissiveIntensity:.5}),0,.75,0,16);return g}},
- wshelf:{st:['Open shelves'],f:(it,st,c)=>{const g=new THREE.Group(),W=M(c,.55),w=it.w,d=it.d,y0=1.5,h=2.4;
+ wshelf:{st:['Open shelves'],f:(it,_s,c)=>{const sh=st&&st.it.shelves;if(sh)c=SETS.wood[sh.c][1]; /* same finish as the bookcases either side */const g=new THREE.Group(),W=M(c,.55),w=it.w,d=it.d,y0=1.5,h=2.4;
   /* one continuous unit bridging the two bookcases above the study table: three rows for artefacts, desk kept clear below (Iris) */
   B(g,w,h-y0,.02,W,0,y0,-d/2+.01);B(g,.03,h-y0,d,W,-w/2+.015,y0,0);B(g,.03,h-y0,d,W,w/2-.015,y0,0);
   const R=R0(77),vc=['#c9a43b','#2f4b5c','#b8743a','#e8e1d2','#3f5a3a','#7a2e2a'],br=M('#b08d57',.35,.8);
@@ -694,8 +694,7 @@ const BUILD={
   const R=R0(Math.round(it.x*it.y)),bc=['#7a2e2a','#2f4b5c','#d8c9a8','#3f5a3a','#b8743a','#222','#8c6b9e','#c9a43b','#e8e1d2','#5a6f80'];
   for(let k=1;k<6;k++){const y=k*h/6;B(g,w-.06,.025,d-.02,W,0,y,0);let x=-w/2+.05;while(x<w/2-.1){const bw=.025+R()*.035,bh=.18+R()*.14;if(R()<.12){x+=.08;continue}B(g,bw,bh,d*.7,M(bc[R()*bc.length|0],.8),x+bw/2,y-h/6+.04+.003,.02).castShadow=false;x+=bw+.004}}
   if(st==='Glass doors'){const gl=new THREE.Mesh(new THREE.BoxGeometry(w-.04,h-.06,.01),glassMat);gl.position.set(0,h/2,d/2);g.add(gl)}
-  /* trailing pothos on top */
-  const pm=M('#3f6a30',.7);C(g,.1,.08,.14,M(CT.pot,.8),w/4,h,0);for(let i=0;i<16;i++)E(g,.05,.03,.05,pm,w/4+(R()-.5)*.25,h+.16+R()*.05,(R()-.5)*.2);for(let i=0;i<5;i++){const L=4+(R()*6|0),sx=w/4+(R()-.5)*.3;for(let k=0;k<L;k++)E(g,.03,.022,.012,pm,sx+(R()-.5)*.05,h+.05-k*.09,d/2+.02+R()*.02)}
+  /* no plants on top of the shelves (Iris) */
   return g}},
  bay:{st:['Cushioned','With bolsters'],f:(it,st,c)=>{const g=new THREE.Group();B(g,it.w,.38,.48,M(CT.wood,.55));B(g,it.w-.04,.1,.46,M(c,.95),0,.38,0);if(st==='With bolsters')for(const s of[-1,1]){const b=new THREE.Mesh(new THREE.CylinderGeometry(.1,.1,.4,14),M(c,.95));b.rotation.x=Math.PI/2;b.position.set(s*(it.w/2-.14),.58,0);g.add(b)}return g}},
  desk:{st:['Wood desk','Writing desk'],f:(it,st,c)=>{const g=new THREE.Group(),W=M(c,.5);if(st==='Wood desk'){B(g,1.15,.74,.6,W,0,0,0)}else{legs(g,1.15,.58,.72,brass,.04,.015);B(g,1.15,.04,.6,W,0,.72,0)}
