@@ -436,7 +436,7 @@ const floorG=new THREE.Group();scene.add(floorG);
 function floorMesh(pts,mat,y=0){const sh=new THREE.Shape(pts.map(p=>new THREE.Vector2(p[0],p[1])));const sg=new THREE.ShapeGeometry(sh,24);const p=sg.attributes.position,pos=[],uv=[];for(let i=0;i<p.count;i++){pos.push(p.getX(i),y,p.getY(i));uv.push(p.getX(i),-p.getY(i))}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(sg.index);g.computeVertexNormals();mat.side=THREE.DoubleSide;const m=new THREE.Mesh(g,mat);m.receiveShadow=true;floorG.add(m);return m}
 const plinthMat=M('#d9d2c4',.9);
 for(const q of RECTS){const lv=q.room.lv;floorMesh([[q.x0,q.z0],[q.x1,q.z0],[q.x1,q.z1],[q.x0,q.z1]],zm[q.room.z].floor,lv?lv+.002:0);if(lv)continue;const p=B(scene,q.x1-q.x0,.45,q.z1-q.z0,plinthMat,(q.x0+q.x1)/2,-.451,(q.z0+q.z1)/2);p.castShadow=false}
-{const pts=[];for(let i=0;i<=32;i++){const a=Math.PI/2+i*Math.PI/32;pts.push([SCm.x+Math.cos(a)*SCm.ro,SCm.z-Math.sin(a)*SCm.ro])}floorMesh(pts,zm.living.floor,LOW+.002)}
+{const pts=[];for(let i=0;i<=32;i++){const a=Math.PI/2+i*Math.PI/32;pts.push([SCm.x+Math.cos(a)*SCm.ro,SCm.z-Math.sin(a)*SCm.ro])}pts.push([X(490),SCm.z+SCm.ro],[X(490),SCm.z-SCm.ro]); /* runs into the living floor: one continuous tile, no gap (Iris) */floorMesh(pts,zm.living.floor,LOW+.002)}
 /* rounded-corner steps */
 function rstep(x0,z0,x1,z1,yb,yt,r=.14){const sh=new THREE.Shape(),q=Math.min(r,(x1-x0)/2,(z1-z0)/2);sh.moveTo(x0+q,z0);sh.lineTo(x1-q,z0);sh.quadraticCurveTo(x1,z0,x1,z0+q);sh.lineTo(x1,z1-q);sh.quadraticCurveTo(x1,z1,x1-q,z1);sh.lineTo(x0+q,z1);sh.quadraticCurveTo(x0,z1,x0,z1-q);sh.lineTo(x0,z0+q);sh.quadraticCurveTo(x0,z0,x0+q,z0);
  const g=new THREE.ExtrudeGeometry(sh,{depth:yt-yb-.012,bevelEnabled:true,bevelThickness:.012,bevelSize:.012,bevelSegments:3,curveSegments:12});g.rotateX(Math.PI/2);const m=new THREE.Mesh(g,zm.living.floor);m.position.y=yt-.012;m.castShadow=m.receiveShadow=true;floorG.add(m)}
@@ -544,9 +544,20 @@ const ceilG=new THREE.Group();scene.add(ceilG);
 /* --- stair --- */
 {const g=new THREE.Group(),n=17,tm=M('#8a6a4a',.6);for(let i=0;i<n;i++){const a=Math.PI/2+(i+.5)*Math.PI/n,rm=(SCm.ri+SCm.ro)/2,len=SCm.ro-SCm.ri,w=rm*Math.PI/n+.04;
   const t=new THREE.Mesh(new THREE.BoxGeometry(len,.05,w),tm);t.position.set(SCm.x+Math.cos(a)*rm,(i+1)*.176-.025,SCm.z-Math.sin(a)*rm);t.rotation.y=a;t.castShadow=t.receiveShadow=true;g.add(t);
-  const r=new THREE.Mesh(new THREE.BoxGeometry(.02,(i+1)*.176-.05,.02),black);r.position.set(SCm.x+Math.cos(a)*(SCm.ri+.05),((i+1)*.176-.05)/2,SCm.z-Math.sin(a)*(SCm.ri+.05));g.add(r)}
+  /* no support rods: the treads cantilever out of the curved wall (Iris) */}
  const pts=[];for(let i=0;i<=40;i++){const a=Math.PI/2+i*Math.PI/40;pts.push(new THREE.Vector3(SCm.x+Math.cos(a)*(SCm.ri+.05),i/40*n*.176+.9,SCm.z-Math.sin(a)*(SCm.ri+.05)))}
  const rail=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),60,.025,6),brass);g.add(rail);g.position.y=LOW;g.scale.y=(H-LOW)/H;scene.add(g)}
+/* concealed storage under the stair, following its rise along the curved wall: half-height open shelves at the low end,
+   then full-depth cabinets with flush doors for the electrical DB, ONU/network rack, inverter and batteries (Iris) */
+{const g=new THREE.Group(),n=17,k=(H-LOW)/H,ro=SCm.ro-.02,dp=.6,ri=ro-dp,rm=(ro+ri)/2,body=M('#efe9df',.6),wd=M('#8a6a4a',.55),gap=M('#2a2420',.8),sh=M('#8a6a4a',.6);
+ for(let i=2;i<n;i++){const a=Math.PI/2+(i+.5)*Math.PI/n,top=Math.min((i+1)*.176*k-.05*k-.04,2.1),w=rm*Math.PI/n+.012;if(top<.35)continue;
+  const cx=SCm.x+Math.cos(a)*rm,cz=SCm.z-Math.sin(a)*rm,c=new THREE.Group();c.position.set(cx,LOW,cz);c.rotation.y=a;g.add(c);
+  if(i<6){/* low end: half shelves, open */B(c,dp,.03,w,sh,0,0,0);B(c,dp,.025,w,sh,0,top-.025,0);for(const y of[top*.5])B(c,dp-.04,.025,w-.01,sh,0,y,0);B(c,.02,top,w,body,dp/2-.01,0,0);continue}
+  /* cabinets: body, flush door facing the room (inner face, -x local), thin shadow gaps and a slim pull */
+  B(c,dp,top,w,body,0,0,0);B(c,.006,top-.06,.008,gap,-dp/2-.003,.03,w/2-.004);
+  if(i%3===0)B(c,.012,.32,.016,brass,-dp/2-.01,Math.min(top-.5,1.05),0);
+  B(c,dp+.01,.03,w,wd,0,top-.002,0)}
+ scene.add(g)}
 
 /* --- kitchen and bath fixtures (fixed; finishes from cabinet/top materials) --- */
 const fixG=new THREE.Group();scene.add(fixG);
