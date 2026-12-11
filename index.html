@@ -215,7 +215,7 @@ const LOW=-.45,SUNK=['Living room','Dining','Kitchen','Bedroom','Toilet','Utilit
 for(const r of ROOMS)r.lv=r.n==='Courtyard'?LOW-.3:r.n==='Powder room'?LOW-.1:SUNK.includes(r.n)?LOW:0; /* powder room 10 cm below the kitchen (kitchen layout drawing) */ /* courtyard is a further 30 cm below dining */
 const WB=LOW-.35; /* wall bottoms */
 /* fish pond in the courtyard (px rect) */
-const POND=[768,721,979,893]; /* the whole courtyard is the pond */
+const POND=[768,764,979,893]; /* pond shrunk: the first 60 cm along the dining edge is the bay seat */
 /* rounded steps between levels: [x0,y0,x1,y1 px, top level m]; each lower slab is larger and sits under the one above */
 const STEPS=[
  [592,690,698,721,-.15],[578,668,712,721,-.30],
@@ -446,7 +446,12 @@ let ground;{const cq=RECTS.find(q=>q.room.n==='Courtyard'),sh=new THREE.Shape([n
  const sg=new THREE.ShapeGeometry(sh),p=sg.attributes.position,pos=[],uv=[];for(let k=0;k<p.count;k++){pos.push(p.getX(k),LOW-.012,p.getY(k));uv.push(p.getX(k),-p.getY(k))}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(sg.index);g.computeVertexNormals();
  const gm=new THREE.MeshStandardMaterial({map:texOf(LAWN,'lawn'),roughness:1,side:THREE.DoubleSide});ground=new THREE.Mesh(g,gm);ground.receiveShadow=true;scene.add(ground);
  /* 30 cm drop from the dining floor into the courtyard */
- const rk=B(scene,cq.x1-cq.x0,.3,.04,plinthMat,(cq.x0+cq.x1)/2,LOW-.3,cq.z0+.02);rk.castShadow=false}
+ const rk=B(scene,cq.x1-cq.x0,.3,.04,plinthMat,(cq.x0+cq.x1)/2,LOW-.3,Z(POND[1])+.02);rk.castShadow=false;
+ /* bay seat along the dining/courtyard edge, taken from the courtyard: cushion top level with the foyer and library floor (0) */
+ {const x0=cq.x0,x1=cq.x1,z0=cq.z0,z1=Z(POND[1]),w=x1-x0,cx=(x0+x1)/2,teak=M('#8a5a36',.55),cush=M('#e9dcc4',.95),pil=[M('#9bab8a',.95),M('#d8b98a',.95),M('#c97f5c',.95)];
+  B(scene,w,-.09-(LOW-.3),z1-z0,plinthMat,cx,LOW-.3,(z0+z1)/2);
+  B(scene,w,.05,.03,teak,cx,-.14,z0+.015);B(scene,w,.05,.03,teak,cx,-.14,z1-.015);
+  const n=3,g=.012,cw=(w-g*(n+1))/n;for(let i=0;i<n;i++){const c=B(scene,cw,.085,z1-z0-.04,cush,x0+g+cw/2+i*(cw+g),-.085,(z0+z1)/2);c.castShadow=true}}}
 /* fish pond: the whole courtyard is water over a pebble floor, with koi and lily pads */
 const koi=[];{const [a,b,c,d]=POND,x0=X(a)+.02,z0=Z(b)+.02,x1=X(c)-.02,z1=Z(d)-.02,fl=LOW-.3;
  const wat=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,z1-z0),new THREE.MeshPhysicalMaterial({color:'#4f8580',roughness:.03,metalness:.05,transparent:true,opacity:.42,depthWrite:false}));wat.rotation.x=-Math.PI/2;wat.position.set((x0+x1)/2,fl+.22,(z0+z1)/2);scene.add(wat);
