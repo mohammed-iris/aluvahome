@@ -156,14 +156,14 @@ const ROOMS=[
  {n:'Library',r:[[979,620,1300,850],[979,850,1191,953]],z:'library',v:[1005,645,-2.45]},
  {n:'Foyer',r:[[595,721,768,907]],z:'living',v:[660,885,0]},
  {n:'Verandah',r:[[478,721,595,914]],z:'outdoor',v:[505,830,-1.57],open:1},
- {n:'Courtyard',r:[[768,721,979,893]],z:'court',v:[780,882,-.75],open:1},
+ {n:'Courtyard',r:[[768,721,979,893]],z:'pond',v:[873,705,3.14],open:1},
 ];
 /* floor levels: these rooms sit 45 cm below the foyer, library, patio and verandah */
 const LOW=-.45,SUNK=['Living room','Dining','Kitchen','Bedroom','Toilet','Utility','Powder room','Wash','Courtyard'];
 for(const r of ROOMS)r.lv=r.n==='Courtyard'?LOW-.3:SUNK.includes(r.n)?LOW:0; /* courtyard is a further 30 cm below dining */
 const WB=LOW-.35; /* wall bottoms */
 /* fish pond in the courtyard (px rect) */
-const POND=[792,738,925,848];
+const POND=[768,721,979,893]; /* the whole courtyard is the pond */
 /* rounded steps between levels: [x0,y0,x1,y1 px, top level m]; each lower slab is larger and sits under the one above */
 const STEPS=[
  [592,690,698,721,-.15],[578,668,712,721,-.30],
@@ -237,6 +237,8 @@ const FLOORS=[
  {n:'Limestone',d:stone('#ddd3c1',3,.08),t:1.8,r:.45},
 ];
 const LAWN={d:lawn,t:3,r:1};
+const pebble=(g,N,R)=>{g.fillStyle='#6f6a60';g.fillRect(0,0,N,N);const cs=['#b9b2a4','#9c958a','#d6d0c4','#857d72','#a89c88','#c7bfae','#6d665d'];for(let i=0;i<2600;i++){const x=R()*N,y=R()*N,r=4+R()*9,c=cs[Math.floor(R()*cs.length)];for(const[dx,dy]of[[0,0],[N,0],[-N,0],[0,N],[0,-N]]){g.save();g.translate(x+dx,y+dy);g.rotate(R()*3.14);const gr=g.createRadialGradient(-r*.3,-r*.3,0,0,0,r*1.1);gr.addColorStop(0,hex2(c,1.15));gr.addColorStop(1,hex2(c,.7));g.fillStyle=gr;g.beginPath();g.ellipse(0,0,r,r*(.6+R()*.3),0,0,6.3);g.fill();g.restore()}}};
+const PEBBLE={d:pebble,t:1.2,r:1};
 const PAINTS=[['Warm white','#f5f0e8'],['Lime white','#ece8de'],['Warm grey','#d6d0c4'],['Pale sage','#d3dac6'],['Sage green','#a3b18a'],['Clay','#e2c6ae'],['Charcoal','#4b5155'],['Slate blue','#5d6872'],['Mist blue','#d6e1e6'],['Whitewash','#f6f3ec'],['Provence blue','#b7c9d6'],['Clotted cream','#efe4c8'],['Heritage green','#7f8c6b']];
 const slats=(g,N,R)=>{const n=18,w=N/n;g.fillStyle='#2a1d14';g.fillRect(0,0,N,N);for(let i=0;i<n;i++){g.fillStyle=hex2('#8a5a34',.85+R()*.25);g.fillRect(i*w+3,0,w-6,N)}};
 const clad=(g,N,R)=>{let y=0;while(y<N){const h=14+R()*16;let x=-R()*60;while(x<N){const w=40+R()*90;g.fillStyle=hex2(['#9d9286','#7f776d','#b2a797','#8c7f6d'][R()*4|0],.85+R()*.25);g.fillRect(x+1,y+1,w-2,h-2);x+=w}y+=h}};
@@ -306,11 +308,11 @@ const ITEMS=[
  {id:'pP',n:'Patio plant',k:'plant',x:1182,y:585,cs:'pot',s:0},
  {id:'pL',g:'plantsL',n:'Library plants',k:'plant',x:1165,y:858,cs:'pot',s:3},
  {id:'pL2',g:'plantsL',n:'Library plants',k:'plant',x:1185,y:645,cs:'pot',s:3},
- ...[760,792,825,858].map((y,i)=>({id:'pC'+i,g:'plantsC',n:'Courtyard plants',k:'plant',x:948,y,cs:'pot',s:0,sc:1.15})),
- {id:'pC4',g:'plantsC',n:'Courtyard plants',k:'plant',x:885,y:875,cs:'pot',s:0,sc:1.3},
+ ...[760,792,825,858].map((y,i)=>({id:'pC'+i,g:'plantsC',hide:1,n:'Courtyard plants',k:'plant',x:948,y,cs:'pot',s:0,sc:1.15})),
+ {id:'pC4',g:'plantsC',hide:1,n:'Courtyard plants',k:'plant',x:885,y:875,cs:'pot',s:0,sc:1.3},
  ...[612,656,700,744].map((x,i)=>({id:'pF'+i,g:'plantsF',n:'Front planters',k:'plant',x,y:935,cs:'pot',s:2})),
  /* new items go at the end so older share links still open */
- {id:'tree',n:'Courtyard tree',k:'plant',x:948,y:875,cs:'pot',s:1,sc:2.4},
+ {id:'tree',hide:1,n:'Courtyard tree',k:'plant',x:948,y:875,cs:'pot',s:1,sc:2.4},
 ];
 
 /* ================= SCENE ================= */
@@ -343,6 +345,7 @@ const MW=c=>MCACHE['w'+c]||(MCACHE['w'+c]=new THREE.MeshStandardMaterial({color:
 const MF=c=>MCACHE['f'+c]||(MCACHE['f'+c]=new THREE.MeshPhysicalMaterial({color:c,map:WEAVE,roughness:.88,sheen:1,sheenRoughness:.6,sheenColor:new THREE.Color(c).lerp(new THREE.Color('#ffffff'),.35)}));
 const zm={};for(const z of ZONES)zm[z.k]={floor:M('#fff',.6),paint:M('#f5f0e8',.92)};
 zm.court={floor:new THREE.MeshStandardMaterial({map:texOf(LAWN,'lawn'),roughness:1}),paint:null};
+zm.pond={floor:new THREE.MeshStandardMaterial({map:texOf(PEBBLE,'pebble'),roughness:.6}),paint:null};
 const extMat=M('#ece6da',.95), accMat=M('#a3b18a',.9);extMat.map=PLASTER;for(const k in zm)if(zm[k].paint)zm[k].paint.map=PLASTER;
 const cabMat=M('#7a5235',.45), topMat=M('#edeae4',.18);cabMat.map=GRAIN;topMat.map=gtex((g,N,R)=>{g.fillStyle='#fbfbfb';g.fillRect(0,0,N,N);for(let i=0;i<9000;i++){const v=R()<.5?150+R()*60|0:255;g.fillStyle=`rgba(${v},${v},${v},${.25+R()*.4})`;g.fillRect(R()*N,R()*N,1.5,1.5)}});
 const glassMat=new THREE.MeshPhysicalMaterial({color:'#d7ebf2',transparent:true,opacity:.22,roughness:.05,depthWrite:false});
@@ -378,18 +381,13 @@ let ground;{const cq=RECTS.find(q=>q.room.n==='Courtyard'),sh=new THREE.Shape([n
  const gm=new THREE.MeshStandardMaterial({map:texOf(LAWN,'lawn'),roughness:1,side:THREE.DoubleSide});ground=new THREE.Mesh(g,gm);ground.receiveShadow=true;scene.add(ground);
  /* 30 cm drop from the dining floor into the courtyard */
  const rk=B(scene,cq.x1-cq.x0,.3,.04,plinthMat,(cq.x0+cq.x1)/2,LOW-.3,cq.z0+.02);rk.castShadow=false}
-/* fish pond: stone kerb, water, koi and lily pads */
-const koi=[];{const [a,b,c,d]=POND,x0=X(a),z0=Z(b),x1=X(c),z1=Z(d),fl=LOW-.3,r=.35;
- const rr=(x0,z0,x1,z1,q)=>{const s=new THREE.Shape();s.moveTo(x0+q,z0);s.lineTo(x1-q,z0);s.quadraticCurveTo(x1,z0,x1,z0+q);s.lineTo(x1,z1-q);s.quadraticCurveTo(x1,z1,x1-q,z1);s.lineTo(x0+q,z1);s.quadraticCurveTo(x0,z1,x0,z1-q);s.lineTo(x0,z0+q);s.quadraticCurveTo(x0,z0,x0+q,z0);return s};
- const ring=rr(x0,z0,x1,z1,r),hole=rr(x0+.18,z0+.18,x1-.18,z1-.18,r-.15);ring.holes.push(hole);
- const kg=new THREE.ExtrudeGeometry(ring,{depth:.38,bevelEnabled:true,bevelThickness:.015,bevelSize:.015,bevelSegments:2,curveSegments:16});kg.rotateX(Math.PI/2);const kerb=new THREE.Mesh(kg,M('#bdb4a6',.8));kerb.position.y=fl+.4;kerb.castShadow=kerb.receiveShadow=true;scene.add(kerb);
- const ig=new THREE.ShapeGeometry(rr(x0+.18,z0+.18,x1-.18,z1-.18,r-.15),16);ig.rotateX(Math.PI/2);
- const bot=new THREE.Mesh(ig,M('#2c3a33',.9));bot.position.y=fl-.25;bot.material.side=THREE.DoubleSide;scene.add(bot);
- const wat=new THREE.Mesh(ig.clone(),new THREE.MeshPhysicalMaterial({color:'#3f6f6c',roughness:.04,metalness:.1,transparent:true,opacity:.6,side:THREE.DoubleSide}));wat.position.y=fl+.3;scene.add(wat);
- const kc=['#e8622a','#f2efe6','#e8622a','#d9452b','#f0a030','#f2efe6'];const cx=(x0+x1)/2,cz=(z0+z1)/2,ax=(x1-x0)/2-.45,az=(z1-z0)/2-.4;
- kc.forEach((c,i)=>{const f=new THREE.Group();E(f,.045,.035,.14,M(c,.5),0,0,0);const t=E(f,.006,.03,.06,M(c,.5),0,0,-.16);t.rotation.x=.3;scene.add(f);koi.push({f,ph:i*1.05,sp:.25+(i%3)*.08,rx:ax*(.5+(i%2)*.45),rz:az*(.4+(i%3)*.25),cx,cz,y:fl+.18+(i%2)*.06})});
- const pad=M('#4f7d3a',.6);for(let i=0;i<7;i++){const a=i*.9,l=new THREE.Mesh(new THREE.CylinderGeometry(.11+i%3*.03,.11+i%3*.03,.008,16,1,false,.3,6),pad);l.position.set(cx+Math.cos(a)*ax*.8,fl+.305,cz+Math.sin(a*1.3)*az*.8);scene.add(l)}
- E(scene,.05,.05,.05,M('#f6d6e2',.6),cx+ax*.7,fl+.33,cz-az*.4)}
+/* fish pond: the whole courtyard is water over a pebble floor, with koi and lily pads */
+const koi=[];{const [a,b,c,d]=POND,x0=X(a)+.02,z0=Z(b)+.02,x1=X(c)-.02,z1=Z(d)-.02,fl=LOW-.3;
+ const wat=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,z1-z0),new THREE.MeshPhysicalMaterial({color:'#4f8580',roughness:.03,metalness:.05,transparent:true,opacity:.42,depthWrite:false}));wat.rotation.x=-Math.PI/2;wat.position.set((x0+x1)/2,fl+.22,(z0+z1)/2);scene.add(wat);
+ const kc=['#e8622a','#f2efe6','#e8622a','#d9452b','#f0a030','#f2efe6','#e8622a','#f2efe6'];const cx=(x0+x1)/2,cz=(z0+z1)/2,ax=(x1-x0)/2-.35,az=(z1-z0)/2-.35;
+ kc.forEach((c,i)=>{const f=new THREE.Group();E(f,.045,.035,.14,M(c,.5),0,0,0);const t=E(f,.006,.03,.06,M(c,.5),0,0,-.16);t.rotation.x=.3;scene.add(f);koi.push({f,ph:i*.8,sp:.18+(i%3)*.06,rx:ax*(.35+(i%3)*.3),rz:az*(.35+(i%4)*.2),cx:cx+((i%3)-1)*.25,cz:cz+((i%2)-.5)*.3,y:fl+.1+(i%2)*.05})});
+ const pad=M('#4f7d3a',.6);for(let i=0;i<9;i++){const a=i*.9,l=new THREE.Mesh(new THREE.CylinderGeometry(.11+i%3*.03,.11+i%3*.03,.008,16,1,false,.3,6),pad);l.position.set(cx+Math.cos(a)*ax*.85,fl+.225,cz+Math.sin(a*1.3)*az*.85);scene.add(l)}
+ E(scene,.05,.05,.05,M('#f6d6e2',.6),cx+ax*.7,fl+.25,cz-az*.4)}
 for(let k=0;k<2;k++)B(scene,X(595)-X(478),.3-.15*k,.3,plinthMat,(X(478)+X(595))/2,-.45,Z(914)+.15+k*.3);
 
 /* --- walls --- */
@@ -591,7 +589,7 @@ function applyFinishes(){const L=LOOKS[st.th];CT.fab=SETS.fabric[L.fab][1];CT.wo
  for(const z of ZONES){const[f,p]=st.z[z.k],F=FLOORS[f],m=zm[z.k].floor;m.map=texOf(F,'f'+f);m.roughness=F.r;m.color.set('#fff');m.needsUpdate=true;zm[z.k].paint.color.set(z.np?'#ece6da':PAINTS[p][1])}
  const A=ACCENTS[st.ac];if(A.d){accMat.map=texOf({d:A.d,t:1},'a'+st.ac);accMat.map.repeat.set(1,1);accMat.color.set('#fff')}else{accMat.map=null;accMat.color.set(A.c||PAINTS[st.z.living[1]][1])}accMat.needsUpdate=true;
  cabMat.color.set(CABS[st.cb][1]);topMat.color.set(TOPS[st.tp][1]);topMat.roughness=TOPS[st.tp][2]}
-function buildItem(it){if(it.obj){furnG.remove(it.obj);it.obj.traverse(o=>o.geometry&&o.geometry.dispose())}const b=BUILD[it.k],s=st.it[KEY(it)],col=it.cs?SETS[it.cs][s.c][1]:null;
+function buildItem(it){if(it.obj){furnG.remove(it.obj);it.obj.traverse(o=>o.geometry&&o.geometry.dispose());it.obj=null}if(it.hide)return;const b=BUILD[it.k],s=st.it[KEY(it)],col=it.cs?SETS[it.cs][s.c][1]:null;
  const g=b.f(it,b.st[s.s],col);const hx=c=>new THREE.Color(c).getHexString(),ch=col&&hx(col),wh=hx(CT.wood),fh=hx(CT.fab);
  g.traverse(o=>{o.userData.item=it;if(!o.isMesh||Array.isArray(o.material))return;const m=o.material;if(m.type!=='MeshStandardMaterial'||m.map||m.metalness>0||m.transparent||m.emissiveIntensity>0&&m.emissive.getHex())return;const h=m.color.getHexString();
   if(h===wh||(it.cs==='wood'&&h===ch))o.material=MW(m.color.getStyle());else if(h===fh||(it.cs==='fabric'&&h===ch&&it.k!=='rug'))o.material=MF(m.color.getStyle())});
@@ -681,7 +679,7 @@ cv.addEventListener('pointerup',e=>{if(!drag)return;const moved=Math.hypot(e.cli
  let zk=null;const m=Array.isArray(h.object.material)?h.object.material[h.face.materialIndex]:h.object.material;
  for(const z of ZONES)if(zm[z.k].floor===m||zm[z.k].paint===m)zk=z.k;if(m===cabMat||m===topMat)zk='kitchen';if(m===accMat)zk='living';
  if(!zk&&h.object.parent===floorG){const r=roomAt(h.point.x,h.point.z);zk=r&&r.z}
- setSel(null);selZone=zk&&zk!=='court'?zk:null;updateUI();if(selZone){const p=$('panel');if(p.hidden){p.hidden=false;tp.setAttribute('aria-pressed','true')}const d=document.querySelector(`#zones details[data-z="${selZone}"]`);if(d){d.open=true;d.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}}});
+ setSel(null);selZone=zk&&zk!=='court'&&zk!=='pond'?zk:null;updateUI();if(selZone){const p=$('panel');if(p.hidden){p.hidden=false;tp.setAttribute('aria-pressed','true')}const d=document.querySelector(`#zones details[data-z="${selZone}"]`);if(d){d.open=true;d.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}}});
 cv.addEventListener('wheel',e=>{if(mode!=='walk')return;e.preventDefault();step(-Math.sign(e.deltaY)*.35,0)},{passive:false});
 let glide=null;
 function blocked(x,z){const r=.2;if(x>X(POND[0])-r&&x<X(POND[2])+r&&z>Z(POND[1])-r&&z<Z(POND[3])+r)return true;for(const c of cols)if(x>c.x0-r&&x<c.x1+r&&z>c.z0-r&&z<c.z1+r)return true;const dx=x-SCm.x,d=Math.hypot(dx,z-SCm.z);if(dx<.05&&d>SCm.ri-.12&&d<SCm.ro+.35)return true;return Math.abs(x)>25||Math.abs(z)>25}
