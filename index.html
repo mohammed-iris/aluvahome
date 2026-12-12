@@ -652,6 +652,8 @@ function buildWalls(){scene.remove(wallG);disposeTree(wallG);wallG=new THREE.Gro
     win(ax,c,a,b,base+sill,head,true,2,3);cols.push(ax==='h'?{x0:a,x1:b,z0:c-.05,z1:c+.05}:{x0:c-.05,x1:c+.05,z0:a,z1:b})}
    else{if(p.t==='w'||p.t==='s')glass(ax,c,a,b,base+sill,head,p.t==='w');if(p.t==='w')winKit(ax,c,a,b,base+sill,head)}if(p.t==='d'&&!o.y0)doorKit(ax,c,a,b,base,head,cut?!p.sw:p.sw) /* over recessed steps the leaf swings to the lower room, clear of the steps */;cur=b}
   seg(ax,c,cur,end,o.y0??WB,hh,true,o)}
+ /* downstand beam under the first-floor wall between the upper foyer and bedroom 2 (FF x697), across the living room from the foyer wall to the wall behind the dining hutch (Iris); 230 wide, 450 deep, same in every level view since the ceiling does not move */
+ if(WH>=H){const bx=X(697),z0=Z(492)+T/2,z1=Z(721)-T/2,bd=.45,bm=B(wallG,T,bd,z1-z0,M('#f6f3ee',.95),bx,H-bd,(z0+z1)/2);bm.castShadow=true}
  /* curved stair wall */
  const n=28,R=SCm.ro+T/2-.02;for(let i=0;i<n;i++){const a0=Math.PI/2+i*Math.PI/n,a1=a0+Math.PI/n,p0=[SCm.x+Math.cos(a0)*R,SCm.z-Math.sin(a0)*R],p1=[SCm.x+Math.cos(a1)*R,SCm.z-Math.sin(a1)*R];
   const L=Math.hypot(p1[0]-p0[0],p1[1]-p0[1])+.02,m=new THREE.Mesh(new THREE.BoxGeometry(L,Math.min(H,WH)-LOW,T),[extMat,extMat,extMat,extMat,extMat,zm.living.paint]);
