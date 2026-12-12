@@ -37,6 +37,7 @@ select.b option{color:#111;background:#fff}
 #panel h3{font-size:13px;margin:12px 0 6px;color:var(--mute);font-weight:600}
 .sec{padding:10px 0;border-top:1px solid var(--line)}
 .sec:first-child{border-top:0;padding-top:0}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}.seg .b{flex:1 1 0;min-width:120px;white-space:normal;font-size:13px;height:auto;min-height:40px;padding:6px 10px;line-height:1.2}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{width:44px;height:44px;border-radius:10px;border:2px solid transparent;background:var(--sw) center/cover;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);padding:0}
 .chip[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--panel) inset}
@@ -169,6 +170,10 @@ body.fdrag canvas#c{cursor:grabbing}
  <div class="v v-finish"><div class="sec"><h2>Rooms and finishes</h2><div id="zones"></div>
  <p class="note">Traced from the architect's furniture layouts: ground floor W-1.01 and first floor W-1.02. Ceiling height of 3.0 m, 230 mm walls and window heights are assumptions; check them against site measurements.</p></div></div>
  <div class="v v-more">
+  <div class="sec" id="levSec"><h2>Levels and steps</h2>
+   <h3>Steps</h3><div class="seg" role="group" aria-label="Steps"><button class="b" data-lev="si" aria-pressed="false">Into living and dining</button><button class="b" data-lev="si" data-on="1" aria-pressed="false">Recessed into foyer and library</button></div>
+   <h3>Drop to living, dining, kitchen, bedroom</h3><div class="seg" role="group" aria-label="Level drop"><button class="b" data-lev="s3" aria-pressed="false">45 cm · 3 steps</button><button class="b" data-lev="s3" data-on="1" aria-pressed="false">30 cm · 2 steps</button></div>
+   <p class="note" id="levNote"></p></div>
   <button class="row-b" id="hq" aria-pressed="false">High quality lighting <span class="sw"></span></button>
   <button class="row-b" id="render">Render a photo-quality picture <span>✦</span></button>
   <button class="row-b" id="tourBtn2">Guided tour <span>▶</span></button>
@@ -227,14 +232,31 @@ const ROOMS=[
  {n:'Courtyard',r:[[768,721,979,893]],z:'pond',v:[873,705,3.14],open:1},
  {n:'Back landing',r:[[1153,181,1310,258]],z:'outdoor',v:[1180,250,-2.3],open:1}, /* open landing outside the utility (Iris: not a store room), two steps down outward */
 ];
-/* floor levels: these rooms sit 45 cm below the foyer, library, patio and verandah */
-const LOW=-.45,SUNK=['Living room','Dining','Kitchen','Bedroom','Toilet','Utility','Powder room','Wash','Courtyard'];
-for(const r of ROOMS)r.lv=r.n==='Courtyard'?LOW-.3:r.n==='Powder room'?LOW-.1:r.n==='Back landing'?LOW+.15:SUNK.includes(r.n)?LOW:0; /* powder room 10 cm below the kitchen (kitchen layout drawing) */ /* courtyard is a further 30 cm below dining */
-const WB=LOW-.35; /* wall bottoms */
+/* level views (share-link suffix ~<flags>): 'i' = steps recessed into the foyer and library, '3' = only 30 cm drop (one step less).
+   The ceiling stays at H, so a raised sunken floor means a lower room. The garden ground stays where it is (GROUND). */
+const LVQ=(()=>{const m=location.hash.match(/~([a-z0-9]*)$/);if(m)try{history.replaceState(null,'',location.hash.slice(0,m.index)||location.pathname+location.search)}catch(e){}return m?m[1]:''})();
+const INSET=LVQ.includes('i'),D30=LVQ.includes('3'),GROUND=-.45;
+const LOW=D30?-.30:-.45,SUNK=['Living room','Dining','Kitchen','Bedroom','Toilet','Utility','Powder room','Wash','Courtyard'];
+for(const r of ROOMS)r.lv=r.n==='Courtyard'?LOW-.3:r.n==='Powder room'?LOW-.1:r.n==='Back landing'?GROUND+.15:SUNK.includes(r.n)?LOW:0; /* powder room 10 cm below the kitchen (kitchen layout drawing) */ /* courtyard is a further 30 cm below dining */
+const WB=Math.min(LOW,GROUND)-.35; /* wall bottoms */
+const COURT0=-.75; /* courtyard floor in the original 45 cm design: courtyard windows keep their height off the library/foyer floor */
 /* fish pond in the courtyard (px rect) */
 const POND=[768,764,979,893]; /* pond shrunk: the first 60 cm along the dining edge is the bay seat */
 /* rounded steps between levels: [x0,y0,x1,y1 px, top level m]; each lower slab is larger and sits under the one above */
-const STEPS=[
+/* CUTS: px rects taken out of the upper floor (foyer, library) for recessed steps; the steps' openings then reach down to the lower floor */
+const CUTS=INSET?(D30?[[602,721,688,742],[979,628,1000,700]]:[[602,721,688,763],[979,628,1021,700]]):[];
+const STEPS=INSET?(D30?[
+ /* recessed, 30 cm: one 15 cm step inside the foyer and the library, living and dining floors run right up to the wall */
+ [602,721,688,742,-.15,.03],[979,628,1000,700,-.15,.03],
+]:[
+ /* recessed, 45 cm: two steps inside the foyer and the library */
+ [602,721,688,763,-.30,.03],[602,742,688,763,-.15,.03],
+ [979,628,1021,700,-.30,.03],[1000,628,1021,700,-.15,.03],
+]):D30?[
+ /* 30 cm: one step less, same rounded steps in the living and dining rooms */
+ [578,679,712,721,-.15],[585,700,705,721,0],
+ [937,606,979,722,-.15],
+]:[
  /* living: the foyer floor runs on as a flush landing, steps sit inside the living room (Iris chose) */
  [578,658,712,721,-.30],[585,679,705,721,-.15],[592,700,698,721,0],
  [948,618,979,710,-.15],[926,606,979,722,-.30],
@@ -515,7 +537,8 @@ const RECTS=[];for(const r of ROOMS)for(const q of r.r)RECTS.push({room:r,x0:X(q
 const SCm={x:X(SC.x),z:Z(SC.y),ri:SC.ri/S,ro:SC.ro/S};
 const LIV=ROOMS[0];
 const lvAt=(x,z)=>{const r=roomAt(x,z);return r?r.lv:LOW};
-function floorAt(x,z){let y=lvAt(x,z);for(const t of STEPS)if(x>X(t[0])&&x<X(t[2])&&z>Z(t[1])&&z<Z(t[3]))y=Math.max(y,t[4]);return y}
+const inCut=(x,z)=>CUTS.some(c=>x>X(c[0])&&x<X(c[2])&&z>Z(c[1])&&z<Z(c[3]));
+function floorAt(x,z){let y=inCut(x,z)?LOW:lvAt(x,z);for(const t of STEPS)if(x>X(t[0])&&x<X(t[2])&&z>Z(t[1])&&z<Z(t[3]))y=Math.max(y,t[4]);return y}
 function roomAt(x,z){for(const q of RECTS)if(x>q.x0&&x<q.x1&&z>q.z0&&z<q.z1)return q.room;if(x<SCm.x&&Math.hypot(x-SCm.x,z-SCm.z)<SCm.ro)return LIV;return null}
 const paintAt=(x,z)=>{const r=roomAt(x,z);return r&&zm[r.z]&&zm[r.z].paint||extMat};
 
@@ -523,25 +546,32 @@ const paintAt=(x,z)=>{const r=roomAt(x,z);return r&&zm[r.z]&&zm[r.z].paint||extM
 const floorG=new THREE.Group();scene.add(floorG);
 function floorMesh(pts,mat,y=0){const sh=new THREE.Shape(pts.map(p=>new THREE.Vector2(p[0],p[1])));const sg=new THREE.ShapeGeometry(sh,24);const p=sg.attributes.position,pos=[],uv=[];for(let i=0;i<p.count;i++){pos.push(p.getX(i),y,p.getY(i));uv.push(p.getX(i),-p.getY(i))}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(sg.index);g.computeVertexNormals();mat.side=THREE.DoubleSide;const m=new THREE.Mesh(g,mat);m.receiveShadow=true;floorG.add(m);return m}
 const plinthMat=M('#d9d2c4',.9);
-for(const q of RECTS){const lv=q.room.lv;floorMesh([[q.x0,q.z0],[q.x1,q.z0],[q.x1,q.z1],[q.x0,q.z1]],zm[q.room.z].floor,lv?lv+.002:0);if(lv)continue;const p=B(scene,q.x1-q.x0,.45,q.z1-q.z0,plinthMat,(q.x0+q.x1)/2,-.451,(q.z0+q.z1)/2);p.castShadow=false}
+function cutRects(q){let out=[q];for(const c of CUTS){const cx0=X(c[0]),cz0=Z(c[1]),cx1=X(c[2]),cz1=Z(c[3]),nx=[];for(const r of out){if(cx1<=r.x0||cx0>=r.x1||cz1<=r.z0||cz0>=r.z1){nx.push(r);continue}
+  if(cz0>r.z0)nx.push({...r,z1:cz0});if(cz1<r.z1)nx.push({...r,z0:cz1});const a=Math.max(r.z0,cz0),b=Math.min(r.z1,cz1);if(cx0>r.x0)nx.push({...r,x1:cx0,z0:a,z1:b});if(cx1<r.x1)nx.push({...r,x0:cx1,z0:a,z1:b})}out=nx}return out}
+for(const q0 of RECTS){const lv=q0.room.lv;for(const q of lv?[q0]:cutRects(q0)){floorMesh([[q.x0,q.z0],[q.x1,q.z0],[q.x1,q.z1],[q.x0,q.z1]],zm[q.room.z].floor,lv?lv+.002:0);if(lv)continue;const p=B(scene,q.x1-q.x0,-GROUND,q.z1-q.z0,plinthMat,(q.x0+q.x1)/2,GROUND-.001,(q.z0+q.z1)/2);p.castShadow=false}}
+/* recessed steps: floor tile down the cut's sides and back, and the lower floor carried into the cut */
+for(const c of CUTS){const x0=X(c[0]),z0=Z(c[1]),x1=X(c[2]),z1=Z(c[3]);floorMesh([[x0,z0],[x1,z0],[x1,z1],[x0,z1]],zm.living.floor,LOW+.002);
+ const h=-LOW,fm=zm.living.floor;if(c[0]>=979){B(scene,x1-x0,h,.01,fm,(x0+x1)/2,LOW,z0+.005);B(scene,x1-x0,h,.01,fm,(x0+x1)/2,LOW,z1-.005);B(scene,.01,h,z1-z0,fm,x1-.005,LOW,(z0+z1)/2)}
+ else{B(scene,.01,h,z1-z0,fm,x0+.005,LOW,(z0+z1)/2);B(scene,.01,h,z1-z0,fm,x1-.005,LOW,(z0+z1)/2);B(scene,x1-x0,h,.01,fm,(x0+x1)/2,LOW,z1-.005)}}
 {const pts=[];for(let i=0;i<=32;i++){const a=Math.PI/2+i*Math.PI/32;pts.push([SCm.x+Math.cos(a)*SCm.ro,SCm.z-Math.sin(a)*SCm.ro])}pts.push([X(490),SCm.z+SCm.ro],[X(490),SCm.z-SCm.ro]); /* runs into the living floor: one continuous tile, no gap (Iris) */floorMesh(pts,zm.living.floor,LOW+.002)}
 /* rounded-corner steps */
 function rstep(x0,z0,x1,z1,yb,yt,r=.14){const sh=new THREE.Shape(),q=Math.min(r,(x1-x0)/2,(z1-z0)/2);sh.moveTo(x0+q,z0);sh.lineTo(x1-q,z0);sh.quadraticCurveTo(x1,z0,x1,z0+q);sh.lineTo(x1,z1-q);sh.quadraticCurveTo(x1,z1,x1-q,z1);sh.lineTo(x0+q,z1);sh.quadraticCurveTo(x0,z1,x0,z1-q);sh.lineTo(x0,z0+q);sh.quadraticCurveTo(x0,z0,x0+q,z0);
  const g=new THREE.ExtrudeGeometry(sh,{depth:yt-yb-.012,bevelEnabled:true,bevelThickness:.012,bevelSize:.012,bevelSegments:3,curveSegments:12});g.rotateX(Math.PI/2);const m=new THREE.Mesh(g,zm.living.floor);m.position.y=yt-.012;m.castShadow=m.receiveShadow=true;floorG.add(m)}
-for(const t of STEPS)rstep(X(t[0]),Z(t[1]),X(t[2]),Z(t[3]),LOW,t[4]);
+for(const t of STEPS)rstep(X(t[0]),Z(t[1]),X(t[2]),Z(t[3]),LOW,t[4],t[5]);
 /* ground with a hole over the lower courtyard */
 let ground;{const cq=RECTS.find(q=>q.room.n==='Courtyard'),sh=new THREE.Shape([new THREE.Vector2(-40,-40),new THREE.Vector2(40,-40),new THREE.Vector2(40,40),new THREE.Vector2(-40,40)]);sh.holes.push(new THREE.Path([new THREE.Vector2(cq.x0,cq.z0),new THREE.Vector2(cq.x0,cq.z1),new THREE.Vector2(cq.x1,cq.z1),new THREE.Vector2(cq.x1,cq.z0)]));
- const sg=new THREE.ShapeGeometry(sh),p=sg.attributes.position,pos=[],uv=[];for(let k=0;k<p.count;k++){pos.push(p.getX(k),LOW-.012,p.getY(k));uv.push(p.getX(k),-p.getY(k))}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(sg.index);g.computeVertexNormals();
+ const sg=new THREE.ShapeGeometry(sh),p=sg.attributes.position,pos=[],uv=[];for(let k=0;k<p.count;k++){pos.push(p.getX(k),GROUND-.012,p.getY(k));uv.push(p.getX(k),-p.getY(k))}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(sg.index);g.computeVertexNormals();
  const gm=new THREE.MeshStandardMaterial({map:texOf(LAWN,'lawn'),roughness:1,side:THREE.DoubleSide});ground=new THREE.Mesh(g,gm);ground.receiveShadow=true;scene.add(ground);
  /* 30 cm drop from the dining floor into the courtyard */
  const rk=B(scene,cq.x1-cq.x0,.3,.04,plinthMat,(cq.x0+cq.x1)/2,LOW-.3,Z(POND[1])+.02);rk.castShadow=false;
  /* back landing: one 15 cm step above the garden (Iris) */
- {const q=RECTS.find(q=>q.room.n==='Back landing');if(q)B(scene,q.x1-q.x0,.15,q.z1-q.z0,plinthMat,(q.x0+q.x1)/2,LOW-.001,(q.z0+q.z1)/2)}
+ {const q=RECTS.find(q=>q.room.n==='Back landing');if(q)B(scene,q.x1-q.x0,.15,q.z1-q.z0,plinthMat,(q.x0+q.x1)/2,GROUND-.001,(q.z0+q.z1)/2)}
  /* bay seat along the dining/courtyard edge, taken from the courtyard: cushion top level with the foyer and library floor (0) */
  {const x0=cq.x0,x1=cq.x1,z0=cq.z0,z1=Z(POND[1]),w=x1-x0,cx=(x0+x1)/2,teak=M('#8a5a36',.55),cush=M('#e9dcc4',.95),pil=[M('#9bab8a',.95),M('#d8b98a',.95),M('#c97f5c',.95)];
-  B(scene,w,-.09-(LOW-.3),z1-z0,plinthMat,cx,LOW-.3,(z0+z1)/2);
-  B(scene,w,.05,.03,teak,cx,-.14,z0+.015);B(scene,w,.05,.03,teak,cx,-.14,z1-.015);
-  const n=3,g=.012,cw=(w-g*(n+1))/n;for(let i=0;i<n;i++){const c=B(scene,cw,.085,z1-z0-.04,cush,x0+g+cw/2+i*(cw+g),-.085,(z0+z1)/2);c.castShadow=true}}}
+  const ST=LOW+.45; /* seat top 45 cm above the dining floor */
+  B(scene,w,ST-.09-(LOW-.3),z1-z0,plinthMat,cx,LOW-.3,(z0+z1)/2);
+  B(scene,w,.05,.03,teak,cx,ST-.14,z0+.015);B(scene,w,.05,.03,teak,cx,ST-.14,z1-.015);
+  const n=3,g=.012,cw=(w-g*(n+1))/n;for(let i=0;i<n;i++){const c=B(scene,cw,.085,z1-z0-.04,cush,x0+g+cw/2+i*(cw+g),ST-.085,(z0+z1)/2);c.castShadow=true}}}
 /* fish pond: the whole courtyard is water over a pebble floor, with koi and lily pads */
 const koi=[];{const [a,b,c,d]=POND,x0=X(a)+.02,z0=Z(b)+.02,x1=X(c)-.02,z1=Z(d)-.02,fl=LOW-.3;
  const wat=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,z1-z0),new THREE.MeshPhysicalMaterial({color:'#4f8580',roughness:.03,metalness:.05,transparent:true,opacity:.42,depthWrite:false}));wat.rotation.x=-Math.PI/2;wat.position.set((x0+x1)/2,fl+.22,(z0+z1)/2);scene.add(wat);
@@ -551,8 +581,8 @@ const koi=[];{const [a,b,c,d]=POND,x0=X(a)+.02,z0=Z(b)+.02,x1=X(c)-.02,z1=Z(d)-.
  E(scene,.05,.05,.05,M('#f6d6e2',.6),cx+ax*.7,fl+.25,cz-az*.4)}
 /* front driveway from the renders: grey paving with two grass strips */
 {const pv=gtex((g,N,R)=>{g.fillStyle='#8d8f8f';g.fillRect(0,0,N,N);for(let y=0;y<N;y+=128)for(let x=0;x<N;x+=128){g.fillStyle=hex2('#b4b5b3',.92+R()*.12);g.fillRect(x+2,y+2,124,124)}},1);pv.repeat.set(9,5);
- const x0=X(430),x1=X(1260),z0=Z(975),z1=Z(1360),dm=new THREE.MeshStandardMaterial({map:pv,roughness:.7}),d=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,z1-z0),dm);d.rotation.x=-Math.PI/2;d.position.set((x0+x1)/2,LOW+.004,(z0+z1)/2);d.receiveShadow=true;scene.add(d);
- for(const sx of[700,830]){const gs=new THREE.Mesh(new THREE.PlaneGeometry(.45,z1-z0-.6),new THREE.MeshStandardMaterial({map:texOf(LAWN,'lawn'),roughness:1}));gs.rotation.x=-Math.PI/2;gs.position.set(X(sx),LOW+.008,(z0+z1)/2+.3);gs.receiveShadow=true;scene.add(gs)}}
+ const x0=X(430),x1=X(1260),z0=Z(975),z1=Z(1360),dm=new THREE.MeshStandardMaterial({map:pv,roughness:.7}),d=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,z1-z0),dm);d.rotation.x=-Math.PI/2;d.position.set((x0+x1)/2,GROUND+.004,(z0+z1)/2);d.receiveShadow=true;scene.add(d);
+ for(const sx of[700,830]){const gs=new THREE.Mesh(new THREE.PlaneGeometry(.45,z1-z0-.6),new THREE.MeshStandardMaterial({map:texOf(LAWN,'lawn'),roughness:1}));gs.rotation.x=-Math.PI/2;gs.position.set(X(sx),GROUND+.008,(z0+z1)/2+.3);gs.receiveShadow=true;scene.add(gs)}}
 for(let k=0;k<2;k++)B(scene,X(595)-X(478),.3-.15*k,.3,plinthMat,(X(478)+X(595))/2,-.45,Z(914)+.15+k*.3);
 
 /* --- walls --- */
@@ -609,13 +639,15 @@ function buildWalls(){scene.remove(wallG);disposeTree(wallG);wallG=new THREE.Gro
  for(const[ax,lp,ap,bp,ops=[],o={}]of WALLS){if(o.cut&&WH>H)continue;const cv2=ax==='h'?X:Z,c=(ax==='h'?Z:X)(lp),hh=o.h||H;let cur=cv2(ap)-T/2;const end=cv2(bp)+T/2;
   for(const p of [...ops].sort((p,q)=>p.a-q.a)){const a=cv2(p.a),b=cv2(p.b);seg(ax,c,cur,a,o.y0??WB,hh,true,o);
    const m=(a+b)/2,d=T/2+.2,sides=(ax==='h'?[roomAt(m,c-d),roomAt(m,c+d)]:[roomAt(c-d,m),roomAt(c+d,m)]).filter(Boolean).map(r=>r.lv),lo=sides.length?Math.min(...sides):0,hi=sides.length?Math.max(...sides):0;
-   const base=p.t==='w'?lo:p.t==='s'?lo:hi;
-   const sill=p.t==='w'?(p.sill??.9):0,head=base+(p.head??LINTEL) /* 7 ft lintel everywhere unless a window says otherwise */;
+   const cut=p.t!=='w'&&CUTS.some(q=>ax==='h'?(lp>=q[1]-1&&lp<=q[3]+1&&p.a<q[2]&&p.b>q[0]):(lp>=q[0]-1&&lp<=q[2]+1&&p.a<q[3]&&p.b>q[1]));
+   const court=lo===ROOMS.find(r=>r.n==='Courtyard').lv;
+   const base=p.t==='w'?(court?COURT0:lo):p.t==='s'?lo:cut?lo:hi;
+   const sill=p.t==='w'?(p.sill??.9):0,head=(cut?hi:base)+(p.head??LINTEL) /* 7 ft lintel everywhere unless a window says otherwise; over recessed steps the lintel stays 7 ft above the upper floor */;
    const ar=p.arch?(b-a)/2:0;seg(ax,c,a,b,WB,base+sill,sill>.3,o);seg(ax,c,a,b,head+ar,hh,false,o);
    /* arched window: the wall above the lintel is two half-thickness panels with a semicircle cut, each painted for its own room */
    if(ar&&WH>head){const o2=.15+T/2;for(const sd of[-1,1]){const cc=c+sd*T/4,pm=ax==='h'?paintAt(m,c+sd*o2):paintAt(c+sd*o2,m);panel(ax,cc,a,b,head,head+ar,[[a,b,head,head,1]],T/2,pm)}
     win(ax,c,a,b,base+sill,head,true,2,3);cols.push(ax==='h'?{x0:a,x1:b,z0:c-.05,z1:c+.05}:{x0:c-.05,x1:c+.05,z0:a,z1:b})}
-   else{if(p.t==='w'||p.t==='s')glass(ax,c,a,b,base+sill,head,p.t==='w');if(p.t==='w')winKit(ax,c,a,b,base+sill,head)}if(p.t==='d'&&!o.y0)doorKit(ax,c,a,b,base,head,p.sw);cur=b}
+   else{if(p.t==='w'||p.t==='s')glass(ax,c,a,b,base+sill,head,p.t==='w');if(p.t==='w')winKit(ax,c,a,b,base+sill,head)}if(p.t==='d'&&!o.y0)doorKit(ax,c,a,b,base,head,cut?!p.sw:p.sw) /* over recessed steps the leaf swings to the lower room, clear of the steps */;cur=b}
   seg(ax,c,cur,end,o.y0??WB,hh,true,o)}
  /* curved stair wall */
  const n=28,R=SCm.ro+T/2-.02;for(let i=0;i<n;i++){const a0=Math.PI/2+i*Math.PI/n,a1=a0+Math.PI/n,p0=[SCm.x+Math.cos(a0)*R,SCm.z-Math.sin(a0)*R],p1=[SCm.x+Math.cos(a1)*R,SCm.z-Math.sin(a1)*R];
@@ -817,8 +849,7 @@ const ceilG=new THREE.Group();scene.add(ceilG);
  vase(X(826),Z(612),LOW+.76,'#dfe7ea');
  for(let i=0;i<3;i++)B(g,.28-i*.03,.035,.2-i*.02,M(['#2f4b5c','#c9a43b','#e8e1d2'][i],.8),X(588),LOW+.36+i*.035,Z(552));C(g,.11,.06,.07,brass,X(606),LOW+.36,Z(562),24);
  const art=(x,y,z,w,h,rot,c1,c2)=>{const a=new THREE.Group();B(a,w,h,.03,M('#2a2420',.5),0,-h/2,0);B(a,w-.08,h-.08,.01,M(c1,.9),0,-h/2+.04,.016);B(a,(w-.08)*.5,(h-.08)*.45,.012,M(c2,.9),-(w-.08)*.15,-h/2+.04+(h-.08)*.2,.02);a.position.set(x,y,z);a.rotation.y=rot;g.add(a)};
- art(X(760)-T/2-.02,LOW+1.95,Z(248),1.1,.7,-Math.PI/2,'#efe6d6','#9aaa84');
- art(X(768)-T/2-.02,1.85,Z(800),.6,.8,-Math.PI/2,'#e8dccb','#c27a45')}
+ art(X(760)-T/2-.02,LOW+1.95,Z(248),1.1,.7,-Math.PI/2,'#efe6d6','#9aaa84')}
 /* --- kitchen and bath fixtures (fixed; finishes from cabinet/top materials) --- */
 const fixG=new THREE.Group();scene.add(fixG);
 /* ideaG: pieces from Iris's reference photos, shown only with the 'Our ideas' look; plainG: what the other looks use instead */
@@ -1078,7 +1109,7 @@ function buildItem(it){if(it.obj){furnG.remove(it.obj);disposeTree(it.obj);it.ob
   if(h===wh||(it.cs==='wood'&&h===ch))o.material=MW(m.color.getStyle());else if(h===fh||(it.cs==='fabric'&&h===ch&&it.k!=='rug'))o.material=MF(m.color.getStyle())});
  it.obj=g;placeObj(it);if(it.fl)g.visible=ffShown();furnG.add(g)}
 function buildAll(){applyFinishes();for(const it of ITEMS)buildItem(it);updateUI();saveHash()}
-let ht;function saveHash(){clearTimeout(ht);ht=setTimeout(()=>{const L=encL();try{history.replaceState(null,'','#l'+encS(st)+(L?'_'+L:''))}catch(e){}try{localStorage.setItem('aluva-look',enc(st));localStorage.setItem('aluva-layout',L)}catch(e){}},300)}
+let ht;function saveHash(){clearTimeout(ht);ht=setTimeout(()=>{const L=encL();try{history.replaceState(null,'','#l'+encS(st)+(L?'_'+L:'')+(LVQ?'~'+LVQ:''))}catch(e){}try{localStorage.setItem('aluva-look',enc(st));localStorage.setItem('aluva-layout',L)}catch(e){}},300)}
 /* placement helpers */
 const fyInv=y=>111+(y-111)/1.024;
 const itemXZ=it=>({x:X(it.x),z:it.fl?Z(fy(it.y)):Z(it.y)});
@@ -1129,7 +1160,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(
  else if(a==='close'){setSel(null);updateUI()}});
 const toastEl=$('toast');let tt;function toast(m){toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),2600)}
 $('hq').setAttribute('aria-pressed',HQ);$('hq').onclick=()=>{HQ=!HQ;try{localStorage.setItem('aluva-hq',HQ?'1':'0')}catch(e){}$('hq').setAttribute('aria-pressed',HQ);sun.shadow.radius=HQ?5:3;mkComp();resize()};
-$('share').onclick=async()=>{const L=encL(),url=location.href.split('#')[0]+'#l'+encS(st)+(L?'_'+L:'');try{await navigator.clipboard.writeText(url);toast('Link copied. It opens with this exact look.')}catch(e){toast(url)}};
+$('share').onclick=async()=>{const L=encL(),url=location.href.split('#')[0]+'#l'+encS(st)+(L?'_'+L:'')+(LVQ?'~'+LVQ:'');try{await navigator.clipboard.writeText(url);toast('Link copied. It opens with this exact look.')}catch(e){toast(url)}};
 /* sheet: one panel that shows rooms, looks, finishes, an item, or more */
 const PANEL=$('panel'),TB={rooms:$('bRooms'),ideas:$('bIdeas'),look:$('bLook'),more:$('bMore')},TITLES={ideas:'Our ideas',look:'Looks',rooms:'Rooms',finish:'Rooms and finishes',more:'More'};
 const sheetOpen=()=>PANEL.classList.contains('open');
@@ -1355,6 +1386,15 @@ st=fromHash||saved||lookState(LOOKS.findIndex(l=>l.def));
 {let L='';if(location.hash.startsWith('#l')&&!location.hash.startsWith('#look-'))L=location.hash.slice(2).split('_')[1]||'';else try{L=localStorage.getItem('aluva-layout')||''}catch(e){}decL(L)}
 if(innerWidth<innerHeight)cam.position.set(13,22,21);else cam.position.set(9,13,14);orbit.target.set(0,0,0);
 buildWalls();buildAll();
+/* level views: switching rebuilds the house, so the page reloads with the new flags and keeps the camera */
+{const fl={i:INSET,3:D30};for(const b of document.querySelectorAll('[data-lev]')){const k=b.dataset.lev[1];b.setAttribute('aria-pressed',String(!!b.dataset.on===fl[k]));
+  b.onclick=()=>{if(!!b.dataset.on===fl[k])return;const n={...fl,[k]:!!b.dataset.on},q=(n.i?'i':'')+(n[3]?'3':''),L=encL();
+   try{sessionStorage.setItem('aluva-cam',JSON.stringify({p:cam.position.toArray(),t:orbit.target.toArray(),m:mode}))}catch(e){}
+   history.replaceState(null,'',location.pathname+location.search+'#l'+encS(st)+(L?'_'+L:'')+(q?'~'+q:''));location.reload()}}
+ $('levNote').textContent=(INSET?'Steps sit inside the foyer and library, so the living and dining floors run right up to the wall. The library door opens into the dining room, clear of the steps. ':'')+(D30?'Sunken floors are 15 cm higher with the ceiling unchanged: about 3.35 m floor to ceiling instead of 3.5 m. The garden stays where it is, so the back landing is now level with the utility (one step down to the lawn).':'');
+ let c=null;try{c=JSON.parse(sessionStorage.getItem('aluva-cam')||'null');sessionStorage.removeItem('aluva-cam')}catch(e){}
+ if(c&&c.m!=='walk'){cam.position.fromArray(c.p);orbit.target.fromArray(c.t);orbit.update()}
+ if(LVQ){saveHash();setTimeout(()=>toast((INSET?'Recessed steps':'Steps in the rooms')+' · '+(D30?'30 cm drop':'45 cm drop')),600)}}
 $('loading').remove();
 }
 </script>
