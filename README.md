@@ -5,11 +5,14 @@ An interactive 3D model of the ground floor, traced from the architect's furnitu
 - **Orbit / Top**: drag to spin, scroll or pinch to zoom.
 - **Walk**: drag to look, W A S D or arrow keys (or the on-screen pad) to move, double-click/double-tap a spot to walk there. "Go to room" jumps straight into a room.
 - **Restyle**: click a piece of furniture to change its style and colour, or a floor/wall to change that room's finishes. "Look" applies a whole-house preset.
-- **Copy link** gives a link that opens with exactly the look you set up.
+- **Walk upstairs**: in Walk, go to the foot of the curved stair in the living room and keep walking; you climb to the upper foyer and can walk into the first-floor rooms. Rooms lists first-floor rooms too, and the "1st floor" button hops between floors while walking.
+- **Measure** (or press M): click two points on floors, walls or furniture for a dimension in metres and feet/inches. Shift keeps the second point level. Undo, Clear all, Done.
+- **Move furniture**: click a piece, then drag it. The item panel also rotates 15°/45°, nudges 15 cm, raises it on a 10 or 15 cm plinth, hides it, or puts it back. R rotates, Delete hides. Hidden pieces and "Reset all to the plan" are under More.
+- **Copy link** gives a link that opens with exactly the look and furniture layout you set up (layout is also kept in the browser).
 
 ## Editing
 
-Everything lives in `index.html`. Plan coordinates are in pixels of the plan at 100 dpi (74 px ≈ 1 m):
+Everything lives in `index.html`. Plan coordinates are in pixels of the plan at 100 dpi (71 px ≈ 1 m):
 
 - `ROOMS`, `WALLS`: room outlines, walls, doors and windows.
 - `ITEMS`: furniture positions and which styles/colours they offer.
