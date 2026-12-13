@@ -821,8 +821,11 @@ function ffBuild(){const full=WH>H;if(FLV===0&&!full)return;const cut=full?99:1.
   {const x0=X(986)-T/2,x1=X(1109)+T/2,z0=Z(fy(244))-T/2,z1=Z(fy(602))+T/2,e=FL+FH;B(G,x1-x0,.18,z1-z0,extMat,(x0+x1)/2,e-.18,(z0+z1)/2);
    for(const[a,b,c,d]of[[x0,z0,x1,z0],[x0,z1,x1,z1],[x0,z0,x0,z1],[x1,z0,x1,z1]])B(G,Math.abs(c-a)+.15,.9,Math.abs(d-b)+.15,extMat,(a+c)/2,e,(b+d)/2);B(G,x1-x0+.3,.08,z1-z0+.3,sof,(x0+x1)/2,e+.9,(z0+z1)/2)}
   /* banded white cornice round the first-floor walls, as in the renders */
-  for(const[a,b,c,d]of[[351,120,501,287],[497,120,767,479],[497,479,985,697],[986,244,1109,602]]){const x0=X(a)-T/2,x1=X(c)+T/2,z0=Z(fy(b))-T/2,z1=Z(fy(d))+T/2;/* a ring over the wall tops only: it used to be a solid sheet that sat under the ceiling and closed the stair void (Iris) */
-   const k=T+.06,y=FL-.32;for(const[w,d,cx,cz]of[[x1-x0+.12,k,(x0+x1)/2,z0-.06+k/2],[x1-x0+.12,k,(x0+x1)/2,z1+.06-k/2],...(a===497?[]:[[k,z1-z0+.12,x0-.06+k/2,(z0+z1)/2]]) /* x=497 edges cross the stair drum */,[k,z1-z0+.12,x1+.06-k/2,(z0+z1)/2]])B(G,w,.14,d,sof,cx,y,cz).castShadow=false}
+  for(const[a,b,c,d]of[[351,120,501,287],[497,120,767,479],[497,479,985,697],[986,244,1109,602]]){const x0=X(a)-T/2,x1=X(c)+T/2,z0=Z(fy(b))-T/2,z1=Z(fy(d))+T/2;/* only on outside faces: short pieces, each kept where the ground just outside it is not first-floor house (Iris: no beams showing inside) */
+   const k=T+.06,y=FL-.32,BL=[[351,120,501,287],[497,120,767,479],[497,479,985,697],[986,244,1109,602]].map(([a,b,c,d])=>[X(a)-T/2,Z(fy(b))-T/2,X(c)+T/2,Z(fy(d))+T/2]),inFF=(x,z)=>BL.some(r=>x>r[0]&&x<r[2]&&z>r[1]&&z<r[3]);
+   for(const[ax,c,o,u0,u1]of[['x',z0,-1,x0-.06,x1+.06],['x',z1,1,x0-.06,x1+.06],['z',x0,-1,z0-.06,z1+.06],['z',x1,1,z0-.06,z1+.06]]){const n=Math.ceil((u1-u0)/.4),du=(u1-u0)/n;
+    for(let q=0;q<n;q++){const u=u0+du*(q+.5),px=ax==='x'?u:c+o*.4,pz=ax==='x'?c+o*.4:u;if(inFF(px,pz)||ffRoomAt(px,pz)||Math.hypot(px-SCm.x,pz-SCm.z)<SCm.ro+T+.3)continue;
+     const cc=c+o*(.06-k/2);B(G,ax==='x'?du+.002:k,.14,ax==='x'?k:du+.002,sof,ax==='x'?u:cc,y,ax==='x'?cc:u).castShadow=false}}}
   /* front balcony: square columns carrying a flat roof slab with a moulded cornice, metal railing */
   const bx0=X(497)-T/2,bx1=X(772)+T/2,bz0=Z(fy(703)),bz1=Z(fy(889))+T/2,col=M('#f4f1ea',.6);
   for(const x of[bx0+.15,bx1-.15])B(G,.3,FH-.3,.3,col,x,FL,bz1-.15);
