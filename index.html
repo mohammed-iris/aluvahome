@@ -539,7 +539,7 @@ if(INSET){const xe=(D30?1000:1021)+8,lw=WALLS.find(w=>w[0]==='v'&&w[1]===979&&w[
  WALLS.push(['v',xe,620,708,[{t:'d',a:628,b:700,sw:1}]],['h',708,979,xe])}
 const SCm={x:X(SC.x),z:Z(SC.y),ri:SC.ri/S,ro:SC.ro/S};
 const LIV=ROOMS[0];
-const lvAt=(x,z)=>{const r=roomAt(x,z);return r?r.lv:LOW};
+const lvAt=(x,z)=>{const r=roomAt(x,z);return r?r.lv:GROUND}; /* outside the house: garden level */
 const inCut=(x,z)=>CUTS.some(c=>x>X(c[0])&&x<X(c[2])&&z>Z(c[1])&&z<Z(c[3]));
 function floorAt(x,z){let y=inCut(x,z)?LOW:lvAt(x,z);for(const t of STEPS)if(x>X(t[0])&&x<X(t[2])&&z>Z(t[1])&&z<Z(t[3]))y=Math.max(y,t[4]);return y}
 function roomAt(x,z){for(const q of RECTS)if(x>q.x0&&x<q.x1&&z>q.z0&&z<q.z1)return q.room;if(x<SCm.x&&Math.hypot(x-SCm.x,z-SCm.z)<SCm.ro)return LIV;return null}
@@ -1233,7 +1233,7 @@ $('mUp').onclick=()=>{if(mode==='walk')return goRoom(ALLR.find(r=>r.n===(wl===1?
 let mode='orbit',yaw=0,pitch=0;const pos=new THREE.Vector3(),eye={y:1.6};
 function setMode(m){const up=m==='walk'&&mode!=='walk'&&FLV;if(m==='walk'&&FLV)setFloor(0,true);mode=m;document.body.classList.toggle('walk',m==='walk');for(const[id,v]of[['mOrbit','orbit'],['mWalk','walk'],['mTop','top']])$(id).setAttribute('aria-pressed',m===v);
  orbit.enabled=m!=='walk';cam.fov=m==='walk'?72:50;cam.updateProjectionMatrix();labEl.style.display=m==='walk'?'none':'';
- if(m==='walk'){WH=99;buildWalls();if(up){const r=ALLR.find(r=>r.n==='Upper foyer'),v=vpos(r);pos.set(v.x,0,v.z);yaw=r.v[2];wl=1;eye.y=FL+1.6}else if(pos.lengthSq()===0){pos.set(X(660),0,Z(885));yaw=0;wl=0}}
+ if(m==='walk'){WH=99;buildWalls();if(up){const r=ALLR.find(r=>r.n==='Upper foyer'),v=vpos(r);pos.set(v.x,0,v.z);yaw=r.v[2];wl=1;eye.y=FL+1.6}else if(pos.lengthSq()===0){pos.set(X(540),0,Z(1150));yaw=0;wl=0} /* first walk starts outside on the drive, facing the verandah steps (Iris) */}
  else{WH=$('tWalls').getAttribute('aria-pressed')==='true'?99:1.2;buildWalls()}
  syncUp();
  orbit.touches=m==='top'?{ONE:THREE.TOUCH.PAN,TWO:THREE.TOUCH.DOLLY_ROTATE}:{ONE:THREE.TOUCH.ROTATE,TWO:THREE.TOUCH.DOLLY_PAN};
