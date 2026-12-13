@@ -722,7 +722,9 @@ function facade(){if(WH<=H)return;
  const sf=new THREE.Mesh(new THREE.CircleGeometry(R+.55,40),M('#f4f1ea',.9));sf.rotation.x=Math.PI/2;sf.position.set(SCm.x,FL+FH-.01,SCm.z);wallG.add(sf);for(let i=0;i<40;i++){const a=i/40*6.283,tl=B(wallG,.06,.08,.5,trimMat,SCm.x+Math.sin(a)*(R+.28),FL+FH-.09,SCm.z+Math.cos(a)*(R+.28));tl.rotation.y=a}
  /* three teak windows on the stair drum, stepping up with the stair (render, Iris) */
  {const gm=new THREE.MeshPhysicalMaterial({color:'#9fb4bd',roughness:.08,metalness:.2}),R2=R+.012;
-  for(const[th,y0,y1,w]of[[1.36,4.4,5.5,.5],[1.56,1.85,2.95,.5],[1.8,1.15,2.2,.45]]){const t=th*Math.PI,g=new THREE.Group(),Rw=SCm.ro+T+.015;B(g,w+.1,y1-y0+.1,.05,frameW,0,y0-.05,0);B(g,w-.04,y1-y0-.04,.055,gm,0,y0+.02,0);B(g,.03,y1-y0-.04,.06,frameW,0,y0+.02,0);B(g,w+.16,.05,.12,extMat,0,y0-.1,.03);
+  /* a spiral: evenly spaced round the drum along the stair, each 1 m above the tread beside it, so they climb with the stair (Iris) */
+  const WIN=[.25,.5,.75].map(p=>{const ty=LOW+p*17*.176*(H-LOW)/H;return[1+p,ty+1,ty+2.1,.5]});
+  for(const[th,y0,y1,w]of WIN){const t=th*Math.PI,g=new THREE.Group(),Rw=SCm.ro+T+.015;B(g,w+.1,y1-y0+.1,.05,frameW,0,y0-.05,0);B(g,w-.04,y1-y0-.04,.055,gm,0,y0+.02,0);B(g,.03,y1-y0-.04,.06,frameW,0,y0+.02,0);B(g,w+.16,.05,.12,extMat,0,y0-.1,.03);
    g.position.set(SCm.x+Math.sin(t)*Rw,0,SCm.z+Math.cos(t)*Rw);g.rotation.y=t;wallG.add(g);
    /* same window seen from the stair side */const gi=new THREE.Group();B(gi,w+.1,y1-y0+.1,.03,frameW,0,y0-.05,0);B(gi,w-.04,y1-y0-.04,.035,gm,0,y0+.02,0);const Ri=SCm.ro-.04;gi.position.set(SCm.x+Math.sin(t)*Ri,0,SCm.z+Math.cos(t)*Ri);gi.rotation.y=t+Math.PI;wallG.add(gi)}}
  /* exterior lights as in the renders: recessed downlights in soffits, sconces by doors and arched windows */
