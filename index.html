@@ -235,7 +235,7 @@ const ROOMS=[
 /* level views (share-link suffix ~<flags>): 'i' = steps recessed into the foyer and library, '3' = only 30 cm drop (one step less).
    The ceiling stays at H, so a raised sunken floor means a lower room. The garden ground stays where it is (GROUND). */
 const LVQ=(()=>{const m=location.hash.match(/~([a-z0-9]*)$/);if(m)try{history.replaceState(null,'',location.hash.slice(0,m.index)||location.pathname+location.search)}catch(e){}return m?m[1]:''})();
-const INSET=LVQ.includes('i'),D30=LVQ.includes('3'),GROUND=-.45;
+const OLDQ=/[i3]/.test(LVQ),INSET=OLDQ?LVQ.includes('i'):!LVQ.includes('r'),D30=OLDQ?LVQ.includes('3'):!LVQ.includes('4'),GROUND=-.45; /* default (Iris, 13 Dec): steps recessed, 30 cm drop */
 const LOW=D30?-.30:-.45,SUNK=['Living room','Dining','Kitchen','Bedroom','Toilet','Utility','Powder room','Wash','Courtyard'];
 for(const r of ROOMS)r.lv=r.n==='Courtyard'?LOW-.3:r.n==='Powder room'?LOW-.1:r.n==='Back landing'?GROUND+.15:SUNK.includes(r.n)?LOW:0; /* powder room 10 cm below the kitchen (kitchen layout drawing) */ /* courtyard is a further 30 cm below dining */
 const WB=Math.min(LOW,GROUND)-.35; /* wall bottoms */
@@ -271,12 +271,12 @@ const WALLS=[
  /* kitchen hob recess, 135 mm deeper, with an exhaust vent at 2.7 m (kitchen layout drawing) */
  ['v',990,118,127],['h',118,990,1153,[{t:'w',a:1035,b:1086,sill:2.55,head:2.85}]],
  ['h',296,339,486],
- ['h',406,486,760,[{t:'d',a:690,b:750}]],
+ ['h',406,486,760,[{t:'d',a:690,b:750,sw:1}]] /* bedroom door opens into the bedroom (Iris) */,
  ['h',492,688,979,[{t:'o',a:815,b:975}]],
  ['h',397,979,1300],
  ['h',258,1153,1310,[{t:'d',a:1232,b:1290}]],
  /* back landing is open: no walls on its north and east sides */
- ['h',490,979,1108,[{t:'d',a:995,b:1040}]],
+ ['h',490,979,1108,[{t:'d',a:995,b:1040,sw:1}]] /* powder room door opens into the powder room (Iris) */,
  ['h',620,979,1300,[{t:'s',a:1117,b:1262}]],
  ['h',721,486,768,[{t:'o',a:602,b:688}]],
  ['h',907,595,768],
@@ -369,7 +369,7 @@ const ZONES=[
 /* Looks: whole-house presets. Add one here for each Figma style concept. */
 /* reference photos the 'Our ideas' look is built from */
 const IDEAS=[
- {room:'Kitchen',from:'3 photos and a Pinterest pin, 11 Dec',what:'Sage shaker cabinets with brass pulls, glass-front uppers with brass mullions, marble-look quartz counter and backsplash, butcher-block island, rattan stools, brass lantern pendants, copper pans on a rail, green glass-front dresser in the dining room'},
+ {room:'Kitchen',from:'3 photos and a Pinterest pin, 11 Dec',what:'Sage shaker cabinets with brass pulls, glass-front uppers with brass mullions, marble-look quartz counter and backsplash, butcher-block island, rattan stools, dome pendants (Iris preferred domes to lanterns, 13 Dec), copper pans on a rail, green glass-front dresser in the dining room'},
  {room:'Library',from:'library photo',what:'Charcoal walls, black floor-to-ceiling shelves, beige carpet, warm amber lamps, trailing plants, brass accents, vintage frames'}];
 const LOOKS=[
  {n:'Our brief',d:'Bright copper kitchen, moody library',
@@ -543,7 +543,7 @@ const lvAt=(x,z)=>{const r=roomAt(x,z);return r?r.lv:LOW};
 const inCut=(x,z)=>CUTS.some(c=>x>X(c[0])&&x<X(c[2])&&z>Z(c[1])&&z<Z(c[3]));
 function floorAt(x,z){let y=inCut(x,z)?LOW:lvAt(x,z);for(const t of STEPS)if(x>X(t[0])&&x<X(t[2])&&z>Z(t[1])&&z<Z(t[3]))y=Math.max(y,t[4]);return y}
 function roomAt(x,z){for(const q of RECTS)if(x>q.x0&&x<q.x1&&z>q.z0&&z<q.z1)return q.room;if(x<SCm.x&&Math.hypot(x-SCm.x,z-SCm.z)<SCm.ro)return LIV;return null}
-const paintAt=(x,z)=>{const r=roomAt(x,z);return r&&zm[r.z]&&zm[r.z].paint||extMat};
+const paintAt=(x,z)=>{if(CUTS.length&&inCut(x,z))return zm.living.paint; /* walls beside recessed steps: light paint (Iris) */const r=roomAt(x,z);return r&&zm[r.z]&&zm[r.z].paint||extMat};
 
 /* --- floors --- */
 const floorG=new THREE.Group();scene.add(floorG);
@@ -606,7 +606,7 @@ function doorKit(ax,c,a,b,base,head,sw){if(WH<H)return;const h=ax==='h',tk=frame
  const W=b-a-.02,g=new THREE.Group(),lf=new THREE.Mesh(new THREE.BoxGeometry(W,head-base-.02,.04),leaf);lf.position.set(W/2,(head-base)/2,0);lf.castShadow=true;lf.userData.leaf=1;g.add(lf);
  for(const y of[.25,.55])B(g,W-.16,(head-base)*.28,.006,M('#6a3f22',.5),W/2,(head-base)*y,.022);
  const kb=new THREE.Mesh(new THREE.BoxGeometry(.12,.02,.03),brass);kb.position.set(W-.08,1.0,.04);g.add(kb);const kb2=kb.clone();kb2.position.z=-.04;g.add(kb2);
- g.position.set(h?a+.01:c+T/2,base,h?c+T/2:a+.01);g.rotation.y=(h?0:-Math.PI/2)+(sw?1.1:-1.1);wallG.add(g);
+ const fc=h?(sw?c-T/2:c+T/2):(sw?c+T/2:c-T/2);g.position.set(h?a+.01:fc,base,h?fc:a+.01);g.rotation.y=(h?0:-Math.PI/2)+(sw?1.1:-1.1);wallG.add(g);
  for(const sd of[-1,1]){const off=c+sd*(T/2+.006),u=b+.2;const sp=new THREE.Mesh(new THREE.BoxGeometry(h?.14:.012,.09,h?.012:.14),plateMat);sp.position.set(h?u:off,base+1.2,h?off:u);wallG.add(sp);
   for(const k of[-.035,0,.035]){const sw=new THREE.Mesh(new THREE.BoxGeometry(h?.022:.02,.04,h?.02:.022),M('#dcd8d0',.4));sw.position.set(h?u+k:off+sd*.008,base+1.2,h?off+sd*.008:u+k);wallG.add(sw)}}}
 const plateMat=M('#fbfaf7',.3);const curtMat=M('#f3ece0',.95);
@@ -630,11 +630,14 @@ function lightsKit(){if(WH<H)return;const g=wallG,y=H;
  for(const[x,yy]of[[585,560],[826,612],[623,266],[1140,735]])fan(g,X(x),Z(yy),y);
  for(const[x,yy]of[[412,212],[1226,328],[1043,443],[1043,555],[681,814],[536,818]])dome(g,X(x),Z(yy),y);
  splitAC(g,X(623),Z(127)+T/2+.12,LOW+2.45,0);splitAC(g,X(1300)-T/2-.12,Z(735),2.45,-Math.PI/2);
- /* wall clock on the dining wall by the wash area */
+ /* wall clock at the wash area */
  {const c=new THREE.Group(),r=.21;const rim=new THREE.Mesh(new THREE.TorusGeometry(r,.02,10,40),brass);c.add(rim);const fc=new THREE.Mesh(new THREE.CircleGeometry(r,40),M('#fbf8f1',.5));c.add(fc);
   for(let i=0;i<12;i++){const t=new THREE.Mesh(new THREE.BoxGeometry(.01,.035,.004),black);const a=i*Math.PI/6;t.position.set(Math.sin(a)*(r-.03),Math.cos(a)*(r-.03),.005);t.rotation.z=-a;c.add(t)}
   const hh=new THREE.Mesh(new THREE.BoxGeometry(.012,.11,.004),black);hh.position.set(.03,.045,.008);hh.rotation.z=-.6;c.add(hh);const mh=new THREE.Mesh(new THREE.BoxGeometry(.008,.16,.004),black);mh.position.set(-.05,.055,.01);mh.rotation.z=.75;c.add(mh);
-  c.position.set(X(979)-T/2-.03,LOW+2.15,Z(545));c.rotation.y=-Math.PI/2;g.add(c)}}
+  /* double-sided, sticking out at right angles from the mirror wall at the dining end, so it reads from the dining room and the wash area (Iris) */
+  const c2=c.clone();c.position.z=.012;c2.position.z=-.012;c2.rotation.y=Math.PI;const P=new THREE.Group();P.add(c,c2);
+  const zw=Z(620)-T/2,zc=zw-.3;P.position.set(X(992),LOW+2.15,zc);P.rotation.y=Math.PI/2;g.add(P);
+  B(g,.03,.03,zw-zc,brass,X(992),LOW+2.15+.24,(zw+zc)/2);B(g,.03,.04,.03,brass,X(992),LOW+2.15+.2,zc)}}
 function glass(ax,c,a,b,y0,y1,block){y1=Math.min(y1,WH);if(y1<=y0)return;const h=ax==='h',L=b-a,mid=(a+b)/2;const m=new THREE.Mesh(new THREE.BoxGeometry(h?L:.02,y1-y0,h?.02:L),glassMat);m.position.set(h?mid:c,(y0+y1)/2,h?c:mid);wallG.add(m);
  const f=new THREE.Mesh(new THREE.BoxGeometry(h?L:.06,.05,h?.06:L),frameMat);f.position.set(h?mid:c,y0+.025,h?c:mid);wallG.add(f);
 if(block)cols.push(h?{x0:a,x1:b,z0:c-.05,z1:c+.05}:{x0:c-.05,x1:c+.05,z0:a,z1:b})}
@@ -652,6 +655,8 @@ function buildWalls(){scene.remove(wallG);disposeTree(wallG);wallG=new THREE.Gro
     win(ax,c,a,b,base+sill,head,true,2,3);cols.push(ax==='h'?{x0:a,x1:b,z0:c-.05,z1:c+.05}:{x0:c-.05,x1:c+.05,z0:a,z1:b})}
    else{if(p.t==='w'||p.t==='s')glass(ax,c,a,b,base+sill,head,p.t==='w');if(p.t==='w')winKit(ax,c,a,b,base+sill,head)}if(p.t==='d'&&!o.y0)doorKit(ax,c,a,b,base,head,cut?!p.sw:p.sw) /* over recessed steps the leaf swings to the lower room, clear of the steps */;cur=b}
   seg(ax,c,cur,end,o.y0??WB,hh,true,o)}
+ /* recessed library steps: the stretch of the patio-side wall beside the steps gets the light paint too (Iris) */
+ for(const q of CUTS)if(q[0]>=979){const x0=X(q[0])+T/2,x1=X(q[2]),y1=Math.min(H,WH);B(wallG,x1-x0,y1-LOW,.006,zm.living.paint,(x0+x1)/2,LOW,Z(620)+T/2+.003)}
  /* downstand beam under the first-floor wall between the upper foyer and bedroom 2 (FF x697), across the living room from the foyer wall to the wall behind the dining hutch (Iris); 230 wide, 450 deep, same in every level view since the ceiling does not move */
  if(WH>=H){const bx=X(697),z0=Z(492)+T/2,z1=Z(721)-T/2,bd=.45,bm=B(wallG,T,bd,z1-z0,M('#f6f3ee',.95),bx,H-bd,(z0+z1)/2);bm.castShadow=true}
  /* curved stair wall */
@@ -904,12 +909,12 @@ function glassUpper(ax,f,n,a,b,y0=1.5,y1=2.3,dp=.34){const g=ideaG,L=b-a,c=(a+b)
   box(dc+(i%2?-1:1)*(w/2-.07),y0+.08,.014,.12,.02,dp+.035,pullMat)}}
 glassUpper('z',Z(KY(100)),1,X(KX(748)),X(KX(882)));glassUpper('z',Z(KY(100)),1,X(KX(1032)),X(KX(1198)));glassUpper('x',X(KX(95)),1,Z(KY(600)),Z(KY(740)));
 /* copper pendants over the island */
-const pend=[];{for(const dx of[-.65,0,.65]){const x=X(KX(680))+dx,z=Z(KY(576));C(fixG,.004,.004,H-LOW-2.05,black,x,2.05,z,4);const bulb=new THREE.MeshStandardMaterial({color:'#ffd9a0',emissive:'#ffc070',emissiveIntensity:2});const sh=new THREE.Mesh(new THREE.SphereGeometry(.17,20,10,0,Math.PI*2,0,Math.PI/2),copper);sh.position.set(x,1.9,z);plainG.add(sh);E(plainG,.05,.05,.05,bulb,x,1.9,z);
+const pend=[];{for(const dx of[-.65,0,.65]){const x=X(KX(680))+dx,z=Z(KY(576));C(fixG,.004,.004,H-LOW-2.05,black,x,2.05,z,4);const bulb=new THREE.MeshStandardMaterial({color:'#ffd9a0',emissive:'#ffc070',emissiveIntensity:2});const sh=new THREE.Mesh(new THREE.SphereGeometry(.17,20,10,0,Math.PI*2,0,Math.PI/2),copper);sh.position.set(x,1.9,z);sh.castShadow=true;fixG.add(sh);E(fixG,.05,.05,.05,bulb,x,1.9,z); /* dome pendants in every look (Iris) */
   /* lantern: brass cage, glass sides, pyramid cap */
   const L=new THREE.Group();for(const a of[-1,1])for(const b of[-1,1])B(L,.016,.36,.016,brass,a*.12,0,b*.12);B(L,.27,.02,.27,brass,0,0,0);B(L,.27,.02,.27,brass,0,.34,0);
   for(const[a,b,rot]of[[0,.125,0],[0,-.125,0],[.125,0,1],[-.125,0,1]]){const gp=new THREE.Mesh(new THREE.PlaneGeometry(.24,.32),glassMat);gp.position.set(a,.18,b);if(rot)gp.rotation.y=Math.PI/2;L.add(gp)}
   const cap=new THREE.Mesh(new THREE.ConeGeometry(.2,.14,4),brass);cap.rotation.y=Math.PI/4;cap.position.y=.43;L.add(cap);C(L,.02,.02,.06,brass,0,.48,0);E(L,.035,.05,.035,bulb,0,.17,0);
-  L.position.set(x,1.55,z);ideaG.add(L)}
+  /* lanterns retired: Iris prefers the domes */}
  const pl=new THREE.PointLight('#ffcf94',4,6,1.6);pl.position.set(X(KX(680)),1.75+LOW,Z(KY(576)));scene.add(pl);pend.push(pl)}
 /* living room TV wall: full-height wooden panel, 3 in (76 mm) thick, on the bedroom-side wall (Iris's marked-up plan) */
 {const x0=X(510),x1=X(661),zf=Z(406)+T/2,pm=new THREE.MeshStandardMaterial({color:'#8a5a34',map:GRAIN,roughness:.5});B(fixG,x1-x0,H-LOW,.076,pm,(x0+x1)/2,0,zf+.038);
@@ -919,7 +924,7 @@ const pend=[];{for(const dx of[-.65,0,.65]){const x=X(KX(680))+dx,z=Z(KY(576));C
 function wc(x,y,r){const g=new THREE.Group();const b=C(g,.17,.2,.4,white,0,0,.05);b.scale.z=1.35;B(g,.4,.38,.16,white,0,.35,-.24);const ph=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.11,16),white);ph.rotation.z=Math.PI/2;ph.position.set(.38,.7,-.2);g.add(ph);B(g,.14,.012,.02,brass,.38,.77,-.27);g.position.set(X(x),0,Z(y));g.rotation.y=r*Math.PI/180;fixG.add(g)}
 function vanity(x,y,r,w){const g=new THREE.Group();B(g,w,.55,.48,cabMat,0,.25,0);B(g,w+.02,.04,.5,topMat,0,.8,0);const bs=C(g,.17,.15,.1,white,0,.84,.02,24);bs.scale.z=.75;B(g,w*.8,.7,.02,new THREE.MeshStandardMaterial({color:'#dfe7ea',roughness:.05,metalness:.9}),0,1.15,-.24);C(g,.014,.016,.17,brass,0,.84,-.19,12);B(g,.025,.02,.13,brass,0,.99,-.13);const tr=new THREE.Mesh(new THREE.TorusGeometry(.09,.008,8,24),brass);tr.position.set(w/2+.18,1.1,-.23);g.add(tr);B(g,.16,.36,.03,M('#e9e1d2',.95),w/2+.18,.74,-.22);
  g.position.set(X(x),0,Z(y));g.rotation.y=r*Math.PI/180;fixG.add(g)}
-wc(446,162,0);vanity(366,256,90,.65);wc(1022,428,0);vanity(1066,450,-90,.55);vanity(1037,574,180,1.6);
+wc(446,162,0);vanity(366,256,90,.65);wc(1022,428,0);vanity(1066,450,-90,.55);vanity(1037,593.5,180,1.6); /* wash basin back against the wall, mirror on the wall (Iris) */
 {const gm=glassMat;const p1=new THREE.Mesh(new THREE.BoxGeometry(X(414)-X(347),2,.02),gm);p1.position.set((X(347)+X(414))/2,1,Z(222));fixG.add(p1);const p2=new THREE.Mesh(new THREE.BoxGeometry(.02,2,Z(222)-Z(170)),gm);p2.position.set(X(414),1,(Z(170)+Z(222))/2);fixG.add(p2);C(fixG,.1,.1,.02,steel,X(380),2.05,Z(150))}
 /* drop fixtures in sunken rooms to their floor */
 for(const o of fixG.children)o.position.y+=lvAt(o.position.x,o.position.z);
@@ -1013,7 +1018,7 @@ const BUILD={
   if(st==='Oval pedestal'){const t=C(g,.5,.5,.05,W,0,.72,0,48);t.scale.x=2.05;for(const s of[-1,1]){C(g,.05,.1,.62,W,s*.55,.1,0,16);C(g,.26,.3,.1,W,s*.55,0,0,24)}B(g,1.1,.06,.08,W,0,.66,0);return g}
   legs(g,1.9,.9,.72,W,.1,.04);B(g,2.05,.05,1.0,st==='Marble top'?M('#f1ede6',.18):st==='Glass top'?glassMat:W,0,.72,0);return g}},
  dchairs:{st:['Upholstered','Cane back','Windsor','Ladder-back','Rattan bistro','Cross-back'],f:(it,st,c)=>{const g=new THREE.Group();
-  for(const x of[-.65,0,.65])for(const s of[-1,1]){const ch=dchair(st,c);ch.position.set(x,0,s*.75);ch.rotation.y=s<0?0:Math.PI;g.add(ch)}return g}},
+  for(const x of[-.65,0,.65])for(const s of[-1,1]){const ch=dchair(st,c);ch.position.set(x,0,s*.52) /* tucked halfway under the table (Iris) */;ch.rotation.y=s<0?0:Math.PI;g.add(ch)}return g}},
  cush:{st:['Plain','Two-tone','Striped','Block print'],f:(it,sty,c)=>cushions(it,sty,c)},
  island:{st:['Stone top','Wood top','Waterfall'],f:(it,st)=>{const g=new THREE.Group();B(g,1.85,.1,.75,black,0,0,0);B(g,1.9,.76,.8,cabMat,0,.1,0);
   const tm=st==='Wood top'?MW('#a8794a'):topMat;B(g,2.0,.05,.9,tm,0,.86,0);if(st==='Waterfall')for(const s of[-1,1])B(g,.05,.9,.9,tm,s*.98,0,0);return g}},
@@ -1393,13 +1398,13 @@ if(innerWidth<innerHeight)cam.position.set(13,22,21);else cam.position.set(9,13,
 buildWalls();buildAll();
 /* level views: switching rebuilds the house, so the page reloads with the new flags and keeps the camera */
 {const fl={i:INSET,3:D30};for(const b of document.querySelectorAll('[data-lev]')){const k=b.dataset.lev[1];b.setAttribute('aria-pressed',String(!!b.dataset.on===fl[k]));
-  b.onclick=()=>{if(!!b.dataset.on===fl[k])return;const n={...fl,[k]:!!b.dataset.on},q=(n.i?'i':'')+(n[3]?'3':''),L=encL();
+  b.onclick=()=>{if(!!b.dataset.on===fl[k])return;const n={...fl,[k]:!!b.dataset.on},q=(n.i?'':'r')+(n[3]?'':'4'),L=encL();
    try{sessionStorage.setItem('aluva-cam',JSON.stringify({p:cam.position.toArray(),t:orbit.target.toArray(),m:mode}))}catch(e){}
    history.replaceState(null,'',location.pathname+location.search+'#l'+encS(st)+(L?'_'+L:'')+(q?'~'+q:''));location.reload()}}
  $('levNote').textContent=(INSET?'Steps sit inside the foyer and library, so the living and dining floors run right up to the wall. At the library, short walls run in along the steps and the door sits at the top of them, opening into the library. ':'')+(D30?'Sunken floors are 15 cm higher with the ceiling unchanged: about 3.35 m floor to ceiling instead of 3.5 m. The garden stays where it is, so the back landing is now level with the utility (one step down to the lawn).':'');
  let c=null;try{c=JSON.parse(sessionStorage.getItem('aluva-cam')||'null');sessionStorage.removeItem('aluva-cam')}catch(e){}
  if(c&&c.m!=='walk'){cam.position.fromArray(c.p);orbit.target.fromArray(c.t);orbit.update()}
- if(LVQ){saveHash();setTimeout(()=>toast((INSET?'Recessed steps':'Steps in the rooms')+' · '+(D30?'30 cm drop':'45 cm drop')),600)}}
+ if(LVQ||OLDQ){saveHash();setTimeout(()=>toast((INSET?'Recessed steps':'Steps in the rooms')+' · '+(D30?'30 cm drop':'45 cm drop')),600)}}
 $('loading').remove();
 }
 </script>
