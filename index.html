@@ -660,9 +660,11 @@ function buildWalls(){scene.remove(wallG);disposeTree(wallG);wallG=new THREE.Gro
  /* downstand beam under the first-floor wall between the upper foyer and bedroom 2 (FF x697), across the living room from the foyer wall to the wall behind the dining hutch (Iris); 230 wide, 450 deep, same in every level view since the ceiling does not move */
  if(WH>=H){const bx=X(697),z0=Z(492)+T/2,z1=Z(721)-T/2,bd=.45,bm=B(wallG,T,bd,z1-z0,M('#f6f3ee',.95),bx,H-bd,(z0+z1)/2);bm.castShadow=true}
  /* curved stair wall */
+ /* one wall from the living room up to the stair tower's eave: same thickness and finishes inside and out on both floors (Iris) */
+ const dTop=WH>H?FL+FH:FLV?FL+1.2:Math.min(H,WH);
  const n=28,R=SCm.ro+T/2-.02;for(let i=0;i<n;i++){const a0=Math.PI/2+i*Math.PI/n,a1=a0+Math.PI/n,p0=[SCm.x+Math.cos(a0)*R,SCm.z-Math.sin(a0)*R],p1=[SCm.x+Math.cos(a1)*R,SCm.z-Math.sin(a1)*R];
-  const L=Math.hypot(p1[0]-p0[0],p1[1]-p0[1])+.02,m=new THREE.Mesh(new THREE.BoxGeometry(L,Math.min(H,WH)-LOW,T),[extMat,extMat,extMat,extMat,extMat,zm.living.paint]);
-  m.position.set((p0[0]+p1[0])/2,(Math.min(H,WH)+LOW)/2,(p0[1]+p1[1])/2);m.rotation.y=-Math.atan2(p1[1]-p0[1],p1[0]-p0[0]);m.castShadow=m.receiveShadow=true;wallG.add(m)}
+  const L=Math.hypot(p1[0]-p0[0],p1[1]-p0[1])+.02,m=new THREE.Mesh(new THREE.BoxGeometry(L,dTop-LOW,T),[extMat,extMat,extMat,extMat,extMat,zm.living.paint]);
+  m.position.set((p0[0]+p1[0])/2,(dTop+LOW)/2,(p0[1]+p1[1])/2);m.rotation.y=-Math.atan2(p1[1]-p0[1],p1[0]-p0[0]);m.castShadow=m.receiveShadow=true;wallG.add(m)}
  /* verandah column */
  facade();ffBuild();lightsKit();
  ceilG.visible=WH>=H&&mode==='walk'&&!FLV;
@@ -713,14 +715,14 @@ function facade(){if(WH<=H)return;
  /* tiled gable roof over the tall courtyard */
  gable(X(762),Z(716),X(985),Z(898),H2,1.35);
  /* stair tower: drum continues up, banded eave and a tiled roof */
- const CH=((fy(740)-fy(390))/71+T+1.1)/4,R=SCm.ro+T/2,dr=new THREE.Mesh(new THREE.CylinderGeometry(R,R,FL+FH-H,40,1,true,Math.PI,Math.PI),extMat);dr.material.side=THREE.DoubleSide;dr.position.set(SCm.x,(H+FL+FH)/2,SCm.z);dr.castShadow=true;wallG.add(dr);
+ const CH=((fy(740)-fy(390))/71+T+1.1)/4,R=SCm.ro+T/2; /* the drum wall itself is the curved stair wall, built full height in buildWalls */
  const band=new THREE.Mesh(new THREE.CylinderGeometry(R+.25,R+.25,.3,40),extMat);band.position.set(SCm.x,FL+FH-.12,SCm.z);wallG.add(band);
  const cone=new THREE.Mesh(new THREE.ConeGeometry(R+.55,CH,40,1,true),roofMat);cone.material.side=THREE.DoubleSide;cone.position.set(SCm.x,FL+FH+CH/2,SCm.z);cone.castShadow=true;wallG.add(cone);
  /* drum is a full round where it rises clear of the first-floor roof */
  const sf=new THREE.Mesh(new THREE.CircleGeometry(R+.55,40),M('#f4f1ea',.9));sf.rotation.x=Math.PI/2;sf.position.set(SCm.x,FL+FH-.01,SCm.z);wallG.add(sf);for(let i=0;i<40;i++){const a=i/40*6.283,tl=B(wallG,.06,.08,.5,trimMat,SCm.x+Math.sin(a)*(R+.28),FL+FH-.09,SCm.z+Math.cos(a)*(R+.28));tl.rotation.y=a}
  /* three teak windows on the stair drum, stepping up with the stair (render, Iris) */
  {const gm=new THREE.MeshPhysicalMaterial({color:'#9fb4bd',roughness:.08,metalness:.2}),R2=R+.012;
-  for(const[th,y0,y1,w]of[[1.36,4.4,5.5,.5],[1.56,1.85,2.95,.5],[1.8,1.15,2.2,.45]]){const t=th*Math.PI,g=new THREE.Group(),Rw=y1<=H?SCm.ro+T+.015:R2;B(g,w+.1,y1-y0+.1,.05,frameW,0,y0-.05,0);B(g,w-.04,y1-y0-.04,.055,gm,0,y0+.02,0);B(g,.03,y1-y0-.04,.06,frameW,0,y0+.02,0);B(g,w+.16,.05,.12,extMat,0,y0-.1,.03);
+  for(const[th,y0,y1,w]of[[1.36,4.4,5.5,.5],[1.56,1.85,2.95,.5],[1.8,1.15,2.2,.45]]){const t=th*Math.PI,g=new THREE.Group(),Rw=SCm.ro+T+.015;B(g,w+.1,y1-y0+.1,.05,frameW,0,y0-.05,0);B(g,w-.04,y1-y0-.04,.055,gm,0,y0+.02,0);B(g,.03,y1-y0-.04,.06,frameW,0,y0+.02,0);B(g,w+.16,.05,.12,extMat,0,y0-.1,.03);
    g.position.set(SCm.x+Math.sin(t)*Rw,0,SCm.z+Math.cos(t)*Rw);g.rotation.y=t;wallG.add(g);
    /* same window seen from the stair side */const gi=new THREE.Group();B(gi,w+.1,y1-y0+.1,.03,frameW,0,y0-.05,0);B(gi,w-.04,y1-y0-.04,.035,gm,0,y0+.02,0);const Ri=SCm.ro-.04;gi.position.set(SCm.x+Math.sin(t)*Ri,0,SCm.z+Math.cos(t)*Ri);gi.rotation.y=t+Math.PI;wallG.add(gi)}}
  /* exterior lights as in the renders: recessed downlights in soffits, sconces by doors and arched windows */
@@ -799,7 +801,7 @@ function ffBuild(){const full=WH>H;if(FLV===0&&!full)return;const cut=full?99:1.
  /* pergola over the ground-floor patio (hatched on the plan) */
  {const tk=M('#8a5a34',.55),x0=X(1108),x1=X(1300),z0=Z(397),z1=Z(620);for(const x of[x0+.06,x1-.06])B(G,.12,.22,z1-z0,tk,x,H-.02,(z0+z1)/2);for(let z=z0+.15;z<z1-.05;z+=.22)B(G,x1-x0,.12,.06,tk,(x0+x1)/2,H+.2,z)}
  /* stair drum round the upper foyer (the full-height version is in the facade) */
- if(!full){const R=SCm.ro+T/2,h=top(FL+FH)-H;const dr=new THREE.Mesh(new THREE.CylinderGeometry(R,R,h,40,1,true,Math.PI,Math.PI),extMat);dr.material.side=THREE.DoubleSide;dr.position.set(SCm.x,H+h/2,SCm.z);G.add(dr)}
+ /* (the drum round the upper foyer is the curved stair wall carried up, see buildWalls) */
  /* tiled hip roofs over the first floor, as in the two elevation renders: white fascia, teak rafter tails, soffit */
  if(full){const ov=.55,pitch=.5,tail=M('#7a4a2a',.55),sof=M('#f4f1ea',.9);
   const hip=(a,b,c,d,wx)=>{const x0=X(a)-T/2-ov,x1=X(c)+T/2+ov,z0=Z(fy(b))-T/2-ov,z1=Z(fy(d))+T/2+ov,e=FL+FH,w=x1-x0,dd=z1-z0,hh=Math.min(w,dd)/2*pitch,cx=(x0+x1)/2,cz=(z0+z1)/2;
@@ -817,7 +819,8 @@ function ffBuild(){const full=WH>H;if(FLV===0&&!full)return;const cut=full?99:1.
   {const x0=X(986)-T/2,x1=X(1109)+T/2,z0=Z(fy(244))-T/2,z1=Z(fy(602))+T/2,e=FL+FH;B(G,x1-x0,.18,z1-z0,extMat,(x0+x1)/2,e-.18,(z0+z1)/2);
    for(const[a,b,c,d]of[[x0,z0,x1,z0],[x0,z1,x1,z1],[x0,z0,x0,z1],[x1,z0,x1,z1]])B(G,Math.abs(c-a)+.15,.9,Math.abs(d-b)+.15,extMat,(a+c)/2,e,(b+d)/2);B(G,x1-x0+.3,.08,z1-z0+.3,sof,(x0+x1)/2,e+.9,(z0+z1)/2)}
   /* banded white cornice round the first-floor walls, as in the renders */
-  for(const[a,b,c,d]of[[351,120,501,287],[497,120,767,479],[497,479,985,697],[986,244,1109,602]]){const x0=X(a)-T/2,x1=X(c)+T/2,z0=Z(fy(b))-T/2,z1=Z(fy(d))+T/2;B(G,x1-x0+.12,.14,z1-z0+.12,sof,(x0+x1)/2,FL-.32,(z0+z1)/2).castShadow=false}
+  for(const[a,b,c,d]of[[351,120,501,287],[497,120,767,479],[497,479,985,697],[986,244,1109,602]]){const x0=X(a)-T/2,x1=X(c)+T/2,z0=Z(fy(b))-T/2,z1=Z(fy(d))+T/2;/* a ring over the wall tops only: it used to be a solid sheet that sat under the ceiling and closed the stair void (Iris) */
+   const k=T+.06,y=FL-.32;for(const[w,d,cx,cz]of[[x1-x0+.12,k,(x0+x1)/2,z0-.06+k/2],[x1-x0+.12,k,(x0+x1)/2,z1+.06-k/2],...(a===497?[]:[[k,z1-z0+.12,x0-.06+k/2,(z0+z1)/2]]) /* x=497 edges cross the stair drum */,[k,z1-z0+.12,x1+.06-k/2,(z0+z1)/2]])B(G,w,.14,d,sof,cx,y,cz).castShadow=false}
   /* front balcony: square columns carrying a flat roof slab with a moulded cornice, metal railing */
   const bx0=X(497)-T/2,bx1=X(772)+T/2,bz0=Z(fy(703)),bz1=Z(fy(889))+T/2,col=M('#f4f1ea',.6);
   for(const x of[bx0+.15,bx1-.15])B(G,.3,FH-.3,.3,col,x,FL,bz1-.15);
