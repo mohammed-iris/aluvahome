@@ -84,6 +84,7 @@ body.photo #photo{display:flex}body.photo #bar,body.photo #panel,body.photo head
 header{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px}
 header h1{font-size:17px}
 .ib{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:transparent;cursor:pointer;font-weight:700;font-size:15px;display:grid;place-items:center;padding:0}
+.qp{margin-left:8px;border:1px solid rgba(0,0,0,.14);background:transparent;border-radius:999px;font:inherit;font-size:12px;padding:4px 10px;cursor:pointer;color:inherit;white-space:nowrap}.qp[aria-pressed="true"]{background:#2f3a33;color:#fff;border-color:#2f3a33}
 #modes{position:fixed;right:14px;top:14px;display:flex;padding:4px;gap:2px;z-index:3;border-radius:999px}
 #modes .b{min-height:38px;border:0;border-radius:999px;padding:0 14px;font-size:13.5px}
 #bar{padding:6px;gap:2px;flex-wrap:nowrap;border-radius:18px}
@@ -155,7 +156,7 @@ body.fdrag canvas#c{cursor:grabbing}
 <div id="loading">Loading the house…</div>
 <canvas id="c" tabindex="0" aria-label="3D model of the house"></canvas>
 <div id="labels"></div>
-<header class="card"><h1>Aluva home</h1><button class="ib" id="help" aria-label="Show tips">?</button></header>
+<header class="card"><h1>Aluva home</h1><button class="qp" id="qPill" title="Switch between the light phone view and the full-quality view">Phone view</button><button class="ib" id="help" aria-label="Show tips">?</button></header>
 <div id="hint"></div>
 <div id="modes" class="card" role="group" aria-label="View">
  <button class="b" id="mOrbit" aria-pressed="true">3D</button><button class="b" id="mWalk" aria-pressed="false">Walk</button><button class="b" id="mTop" aria-pressed="false">Top</button><button class="b" id="mUp" aria-pressed="false" title="Show the first floor">1st floor</button><button class="b" id="tWalls" aria-pressed="false" title="Full-height walls">Walls</button>
@@ -174,7 +175,7 @@ body.fdrag canvas#c{cursor:grabbing}
    <h3>Steps</h3><div class="seg" role="group" aria-label="Steps"><button class="b" data-lev="si" aria-pressed="false">Into living and dining</button><button class="b" data-lev="si" data-on="1" aria-pressed="false">Recessed into foyer and library</button></div>
    <h3>Drop to living, dining, kitchen, bedroom</h3><div class="seg" role="group" aria-label="Level drop"><button class="b" data-lev="s3" aria-pressed="false">45 cm · 3 steps</button><button class="b" data-lev="s3" data-on="1" aria-pressed="false">30 cm · 2 steps</button></div>
    <p class="note" id="levNote"></p></div>
-  <button class="row-b" id="hq" aria-pressed="false">High quality lighting <span class="sw"></span></button>
+  <div class="sec" id="qSec"><h2>View quality</h2><div class="seg" role="group" aria-label="View quality"><button class="b" data-q="0" aria-pressed="false">Phone view · light and smooth</button><button class="b" data-q="1" aria-pressed="false">Full view · photoreal</button></div><p class="note">Full view adds real-world reflections, surface texture, warm room lamps, soft shadows and ambient occlusion. It needs a laptop or a recent phone. Add ?view=phone or ?view=full to a link to choose for whoever opens it.</p></div>
   <button class="row-b" id="render">Render a photo-quality picture <span>✦</span></button>
   <button class="row-b" id="tourBtn2">Guided tour <span>▶</span></button>
   <button class="row-b" id="share">Copy share link <span>⧉</span></button>
@@ -202,6 +203,12 @@ body.fdrag canvas#c{cursor:grabbing}
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
+/* bump mapping NaN guard: three's perturbNormalArb normalizes screen derivatives that can be zero, and one NaN pixel turns into a black box after bloom */
+THREE.ShaderChunk.bumpmap_pars_fragment=THREE.ShaderChunk.bumpmap_pars_fragment
+ .replace('vec3 vSigmaX = normalize( dFdx( surf_pos.xyz ) );','vec3 dpx = dFdx( surf_pos.xyz ), dpy = dFdy( surf_pos.xyz );\n\t\tif ( dot( dpx, dpx ) < 1e-14 || dot( dpy, dpy ) < 1e-14 ) return surf_norm;\n\t\tvec3 vSigmaX = normalize( dpx );')
+ .replace('vec3 vSigmaY = normalize( dFdy( surf_pos.xyz ) );','vec3 vSigmaY = normalize( dpy );')
+ .replace('return normalize( abs( fDet ) * surf_norm - vGrad );','vec3 nb = abs( fDet ) * surf_norm - vGrad;\n\t\treturn dot( nb, nb ) > 1e-12 ? normalize( nb ) : surf_norm;');
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
@@ -489,7 +496,7 @@ for(const f of ITEMS){const L=lead(f);if(L===f)continue;const t=-L.d0.r*Math.PI/
 const cv=document.getElementById('c');
 const ren=new THREE.WebGLRenderer({canvas:cv,antialias:true});
 ren.setPixelRatio(Math.min(devicePixelRatio,2));
-let HQ=true;try{const q=localStorage.getItem('aluva-hq');HQ=q?q==='1':(matchMedia('(pointer:fine)').matches&&innerWidth>900)}catch(e){}
+let HQ=true;try{const vq=new URLSearchParams(location.search).get('view'),q=vq?(vq==='full'?'1':'0'):localStorage.getItem('aluva-hq');HQ=q?q==='1':(matchMedia('(pointer:fine)').matches&&innerWidth>900)}catch(e){}
 ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFShadowMap;
 ren.toneMapping=THREE.NeutralToneMapping;ren.toneMappingExposure=.86;
 const scene=new THREE.Scene();
@@ -500,6 +507,20 @@ const orbit=new OrbitControls(cam,cv);orbit.enableDamping=true;orbit.screenSpace
 scene.add(new THREE.HemisphereLight('#eaf1f8','#a08f78',.75));
 const sun=new THREE.DirectionalLight('#ffeacc',3.2);sun.position.set(7,14,9);sun.castShadow=true;
 Object.assign(sun.shadow.camera,{left:-11,right:11,top:11,bottom:-11,near:1,far:40});sun.shadow.mapSize.set(HQ?4096:2048,HQ?4096:2048);sun.shadow.radius=HQ?5:3;sun.shadow.bias=-.0003;sun.shadow.normalBias=.02;scene.add(sun);
+/* two views (Iris, 16 Dec). Phone: lower render resolution, small sun shadow map, room-box reflections, no lamps, AO or bloom, so it stays smooth on a phone.
+   Full: HDRI reflections (assets/env, CC0 from Poly Haven), surface relief on floors, walls and wood, warm lamps in each room (two with soft shadows), AO + bloom. */
+const roomEnv=scene.environment;let hdrEnv=null,hdrLoading=false;
+const lampG=new THREE.Group();scene.add(lampG);const lampSh=[];
+for(const[n,c,i,dx,sh]of[['Living room','#ffd3a0',3.2,.7,1],['Dining','#ffd6a6',3,0,1],['Kitchen','#fff0dc',3.4,0,0],['Bedroom','#ffcf98',2.6,.6,0],['Library','#ffb870',2.6,.5,0],['Foyer','#ffd8a8',2,.5,0],['Toilet','#fff2e2',1.6,0,0],['Wash','#ffe6c4',1.4,0,0]]){
+ const r=ROOMS.find(q=>q.n===n);if(!r)continue;const[x0,y0,x1,y1]=r.r[0];const L=new THREE.PointLight(c,i,7,1.8);L.position.set(X((x0+x1)/2)+dx,r.lv+2.35,Z((y0+y1)/2));
+ if(sh){L.castShadow=true;L.shadow.mapSize.set(512,512);L.shadow.radius=4;L.shadow.bias=-.002;L.shadow.camera.near=.1;L.shadow.camera.far=8;L.shadow.autoUpdate=false;L.shadow.needsUpdate=true;lampSh.push(L)}lampG.add(L)}
+function relief(on){const set=(m,t,k)=>{if(!m)return;const b=on?t:null;if(m.bumpMap!==b){m.bumpMap=b;m.bumpScale=k;m.needsUpdate=true}};
+ for(const z of ZONES){const q=zm[z.k];if(!q)continue;set(q.floor,q.floor.map,1.2);set(q.paint,PLASTER,.5)}set(extMat,PLASTER,.7);
+ for(const k in MCACHE)if(k[0]==='w')set(MCACHE[k],GRAIN,1.5);set(cabMat,cabMat.map,1.2)}
+function applyQuality(){ren.setPixelRatio(Math.min(devicePixelRatio,HQ?2:1.25));const n=HQ?4096:1024;if(sun.shadow.mapSize.x!==n){sun.shadow.mapSize.set(n,n);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}sun.shadow.radius=HQ?5:2;lampG.visible=HQ;
+ if(HQ&&!hdrEnv&&!hdrLoading){hdrLoading=true;new RGBELoader().load('assets/env/lebombo_1k.hdr',t=>{const pm=new THREE.PMREMGenerator(ren);hdrEnv=pm.fromEquirectangular(t).texture;t.dispose();pm.dispose();if(HQ&&!document.body.classList.contains('photo')){scene.environment=hdrEnv;scene.environmentIntensity=HDR_I}},undefined,()=>{hdrLoading=false})}
+ if(!document.body.classList.contains('photo')){scene.environment=HQ&&hdrEnv?hdrEnv:roomEnv;scene.environmentIntensity=HQ&&hdrEnv?HDR_I:.45}relief(HQ)}
+const HDR_I=.32;
 
 const TX={};
 function mkCanvas(f,key,N=512){const c=document.createElement('canvas');c.width=c.height=N;f.d(c.getContext('2d'),N,R0(7+key.length*13));return c}
@@ -1120,7 +1141,7 @@ function applyFinishes(){const L=LOOKS[st.th];CT.fab=SETS.fabric[L.fab][1];CT.wo
  for(const z of ZONES){const[f,p]=st.z[z.k],F=FLOORS[f],m=zm[z.k].floor;m.map=texOf(F,'f'+f);m.roughness=F.r;m.color.set('#fff');m.needsUpdate=true;zm[z.k].paint.color.set(z.np?'#ece6da':PAINTS[p][1])}
  const A=ACCENTS[st.ac];if(A.d){accMat.map=texOf({d:A.d,t:1},'a'+st.ac);accMat.map.repeat.set(1,1);accMat.color.set('#fff')}else{accMat.map=null;accMat.color.set(A.c||PAINTS[st.z.living[1]][1])}accMat.needsUpdate=true;
  cabMat.color.set(CABS[st.cb][1]);topMat.color.set(TOPS[st.tp][1]);topMat.roughness=TOPS[st.tp][2];topMat.map=TOPS[st.tp][3]?MARBLE:SPECK;const cw=st.cb<3||CABS[st.cb][2]===2;cabMat.map=cw?GRAIN:PLASTER;cabMat.roughness=cw?.45:.6;cabMat.needsUpdate=true;topMat.needsUpdate=true;
- const idea=!!LOOKS[st.th].idea;ideaG.visible=idea;plainG.visible=!idea}
+ const idea=!!LOOKS[st.th].idea;ideaG.visible=idea;plainG.visible=!idea;relief(HQ)}
 function buildItem(it){if(it.obj){furnG.remove(it.obj);disposeTree(it.obj);it.obj=null}if(it.hide||isHidden(it)||(it.idea&&!LOOKS[st.th].idea))return;const b=BUILD[it.k],s=st.it[KEY(it)],col=it.cs?SETS[it.cs][s.c][1]:null;
  const g=b.f(it,b.st[s.s],col);const hx=c=>new THREE.Color(c).getHexString(),ch=col&&hx(col),wh=hx(CT.wood),fh=hx(CT.fab);
  g.traverse(o=>{o.userData.item=it;if(!o.isMesh||Array.isArray(o.material))return;const m=o.material;if(m.type!=='MeshStandardMaterial'||m.map||m.metalness>0||m.transparent||m.emissiveIntensity>0&&m.emissive.getHex())return;const h=m.color.getHexString();
@@ -1177,7 +1198,9 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(
  else if(a==='istyle'||a==='icol'){const k=KEY(selItem);st.it[k][a==='istyle'?'s':'c']=i;for(const it of ITEMS)if(KEY(it)===k||(it.host&&KEY(ITEMS.find(t=>t.id===it.host))===k))buildItem(it);setSel(selItem);updateUI();saveHash()}
  else if(a==='close'){setSel(null);updateUI()}});
 const toastEl=$('toast');let tt;function toast(m){toastEl.textContent=m;toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),2600)}
-$('hq').setAttribute('aria-pressed',HQ);$('hq').onclick=()=>{HQ=!HQ;try{localStorage.setItem('aluva-hq',HQ?'1':'0')}catch(e){}$('hq').setAttribute('aria-pressed',HQ);sun.shadow.radius=HQ?5:3;mkComp();resize()};
+function setQ(v,keep=true){HQ=v;if(keep)try{localStorage.setItem('aluva-hq',HQ?'1':'0')}catch(e){}for(const b of document.querySelectorAll('[data-q]'))b.setAttribute('aria-pressed',String(b.dataset.q==='1'===HQ));$('qPill').setAttribute('aria-pressed',HQ);$('qPill').textContent=HQ?'Full view':'Phone view';applyQuality();mkComp();resize()}
+for(const b of document.querySelectorAll('[data-q]'))b.onclick=()=>{if((b.dataset.q==='1')!==HQ){setQ(b.dataset.q==='1');toast(HQ?'Full view: photoreal lighting. Switch back if it feels slow.':'Phone view: lighter and smoother.')}};
+$('qPill').onclick=()=>{setQ(!HQ);toast(HQ?'Full view: photoreal lighting. Switch back if it feels slow.':'Phone view: lighter and smoother.')};
 $('share').onclick=async()=>{const L=encL(),url=location.href.split('#')[0]+'#l'+encS(st)+(L?'_'+L:'')+(LVQ?'~'+LVQ:'');try{await navigator.clipboard.writeText(url);toast('Link copied. It opens with this exact look.')}catch(e){toast(url)}};
 /* sheet: one panel that shows rooms, looks, finishes, an item, or more */
 const PANEL=$('panel'),TB={rooms:$('bRooms'),ideas:$('bIdeas'),look:$('bLook'),more:$('bMore')},TITLES={ideas:'Our ideas',look:'Looks',rooms:'Rooms',finish:'Rooms and finishes',more:'More'};
@@ -1366,7 +1389,7 @@ addEventListener('keydown',e=>{if(/SELECT|TEXTAREA|INPUT/.test(e.target.tagName)
 /* keep glass and water out of the ambient-occlusion pass, or they leave dark 'ghost' boxes behind them */
 {const ov=GTAOPass.prototype.overrideVisibility;GTAOPass.prototype.overrideVisibility=function(){ov.call(this);this.scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.transparent)o.visible=false})}}
 let comp=null;function mkComp(){comp=null;if(!HQ)return;try{const w=innerWidth,h=innerHeight;const pr=ren.getPixelRatio(),rt=new THREE.WebGLRenderTarget(w*pr,h*pr,{type:THREE.HalfFloatType});rt.depthTexture=new THREE.DepthTexture(w*pr,h*pr);comp=new EffectComposer(ren,rt);comp.renderTarget2.depthTexture=rt.depthTexture;comp.addPass(new RenderPass(scene,cam));const ao=new GTAOPass(scene,cam,w,h);ao.setGBuffer(rt.depthTexture); /* AO reads the main render's depth (its own normal pass drew a phantom dark box) */ao.updateGtaoMaterial({radius:.45,distanceExponent:1.5,thickness:1,scale:1.2,samples:12});ao.blendIntensity=.9;comp.addPass(ao);comp.addPass(new UnrealBloomPass(new THREE.Vector2(w,h),.22,.5,.92));comp.addPass(new OutputPass());comp.setSize(w,h)}catch(e){comp=null}}
-function resize(){const w=innerWidth,h=innerHeight;ren.setSize(w,h,false);if(comp)comp.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}mkComp();addEventListener('resize',resize);resize();
+function resize(){const w=innerWidth,h=innerHeight;ren.setSize(w,h,false);if(comp)comp.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}setQ(HQ,false);addEventListener('resize',resize);
 const clock=new THREE.Clock(),tmp=new THREE.Vector3();
 ren.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);
  {const t=clock.elapsedTime;for(const k of koi){const a=t*k.sp+k.ph,x=k.cx+Math.cos(a)*k.rx,z=k.cz+Math.sin(a)*k.rz;k.f.position.set(x,k.y,z);k.f.rotation.y=Math.atan2(-Math.sin(a)*k.rx,Math.cos(a)*k.rz)}}
@@ -1379,7 +1402,8 @@ ren.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);
   tourStep(dt)}
  else{orbit.update();const w=innerWidth,h=innerHeight;for(const l of LAB){tmp.copy(l.v).project(cam);const vis=(l.fl||0)===FLV&&tmp.z<1&&Math.abs(tmp.x)<1.05&&Math.abs(tmp.y)<1.05;l.s.style.display=vis?'':'none';l.s.classList.toggle('on',vis&&(mode==='top'||l.r===hoverRoom));if(vis)l.s.style.transform=`translate(-50%,-50%) translate(${(tmp.x*.5+.5)*w}px,${(-tmp.y*.5+.5)*h}px)`;l.s.style.left=l.s.style.top='0'}}
  measLabels();
- if(comp)comp.render(dt);else ren.render(scene,cam)});
+ if(HQ&&(++lampTick%30===0))for(const L of lampSh)L.shadow.needsUpdate=true;
+ if(comp)comp.render(dt);else ren.render(scene,cam)});let lampTick=0;
 
 /* ================= PHOTO RENDER (path traced) ================= */
 let PT=null,photo=null,saveReq=false;const MAXS=500;
