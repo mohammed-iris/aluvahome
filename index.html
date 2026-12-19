@@ -176,10 +176,11 @@ body.fdrag canvas#c{cursor:grabbing}
    <button class="row-b" data-layer="walls" aria-pressed="false">Full-height walls <span class="sw"></span></button>
    <button class="row-b" data-layer="ff" aria-pressed="false">First floor <span class="sw"></span></button>
    <button class="row-b" data-layer="furn" aria-pressed="true">Furniture <span class="sw"></span></button>
+   <button class="row-b" data-layer="person" aria-pressed="true">Person · 5 ft 10 in <span class="sw"></span></button>
    <p class="note">Arches sit under the living–dining beam and under the dining–kitchen lintel. They show when the walls are full height or when you walk through.</p></div>
-  <div class="sec" id="levSec"><h2>Floor levels</h2>
-   <h3>Steps</h3><div class="seg" role="group" aria-label="Steps"><button class="b" data-lev="si" aria-pressed="false">Into living and dining</button><button class="b" data-lev="si" data-on="1" aria-pressed="false">Recessed into foyer and library</button></div>
-   <h3>Drop to living, dining, kitchen, bedroom</h3><div class="seg" role="group" aria-label="Level drop"><button class="b" data-lev="s3" aria-pressed="false">45 cm · 3 steps</button><button class="b" data-lev="s3" data-on="1" aria-pressed="false">30 cm · 2 steps</button></div>
+  <div class="sec" id="levSec"><h2>Floor levels</h2><p class="note" style="margin-top:0">These two rebuild the house, so the page reloads.</p>
+   <button class="row-b" data-lv="i" aria-pressed="false">Steps recessed into foyer and library <span class="sw"></span></button>
+   <button class="row-b" data-lv="3" aria-pressed="false">Floor drop 30 cm <small style="font-weight:400;opacity:.7">&nbsp;off = 45 cm</small> <span class="sw" style="margin-left:auto"></span></button>
    <p class="note" id="levNote"></p></div>
    </div>
  <div class="v v-more">
@@ -490,6 +491,7 @@ const ITEMS=[
  {id:'ffBay',fl:1,n:'Bedroom 2 bay seat',k:'bay',x:878,y:717,r:0,w:2.7,s:1,cs:'fabric'},
  ...[[530,860],[740,860],[1250,210]].map(([x,y],i)=>({id:'ffPlant'+i,fl:1,g:'ffPlants',n:'Upstairs plants',k:'plant',x,y,s:0,cs:'pot'})),
  ...[600,670].map((x,i)=>({id:'ffArm'+i,fl:1,g:'ffArms',n:'Balcony chairs',k:'arm',x,y:820,r:180,s:2,cs:'fabric'})),
+ {id:'person',n:'Person · 5 ft 10 in',k:'person',x:730,y:640,r:-90,cs:null}, /* height check (Iris, 19 Dec): drag anywhere, Layers switch */
 ];
 for(const it of ITEMS)if(it.host){const h=ITEMS.find(t=>t.id===it.host);it.x=h.x;it.y=h.y;it.r=h.r||0}
 /* dining chairs travel with the dining table when it is moved */
@@ -1110,6 +1112,15 @@ const BUILD={
   if(_s==='Round marble'){C(g,w*.55,w*.55,.035,new THREE.MeshStandardMaterial({color:'#f2efe9',map:MARBLE,roughness:.2}),0,h-.035,0,40);C(g,.12,.2,h-.035,W,0,0,0,20);return g}
   if(_s==='Travertine block'){const tv=new THREE.MeshStandardMaterial({color:'#dcc9a8',map:SPECK,roughness:.7});B(g,w,h,w,tv);B(g,w-.12,.004,.01,M('#bfa984',.8),0,h,0);return g}
   if(_s==='Rattan drum'){const rt=new THREE.MeshStandardMaterial({color:'#c29a62',map:WEAVE,roughness:.85});C(g,w*.48,w*.5,h-.03,rt,0,0,0,32);C(g,w*.52,w*.52,.03,W,0,h-.03,0,32);return g}B(g,w,.04,w,W,0,h-.04,0);for(const a of[-1,1])for(const b of[-1,1])B(g,.05,h-.04,.05,W,a*(w/2-.06),0,b*(w/2-.06));B(g,w-.1,.02,w-.1,W,0,.1,0);return g}},
+ person:{st:['5 ft 10 in (1.78 m)'],f:()=>{const g=new THREE.Group(),sk=M('#9aa3ad',.7),cl=M('#5d6b78',.8);
+  for(const s of[-1,1]){B(g,.11,.06,.26,cl,s*.09,0,.04);C(g,.06,.07,.84,cl,s*.09,.04,0)}
+  B(g,.4,.6,.22,cl,0,.84,0);C(g,.05,.055,.12,sk,0,1.42,0);const hd=new THREE.Mesh(new THREE.SphereGeometry(.1,20,14),sk);hd.scale.y=1.18;hd.position.y=1.778-.118;hd.castShadow=true;g.add(hd);
+  for(const s of[-1,1]){const a=C(g,.045,.04,.64,sk,s*.245,.78,0);a.rotation.z=s*.05}
+  /* height tag floating above the head */
+  const cv=document.createElement('canvas');cv.width=256;cv.height=64;const x=cv.getContext('2d');x.fillStyle='rgba(29,26,22,.85)';x.beginPath();x.roundRect(0,0,256,64,32);x.fill();x.fillStyle='#fff';x.font='600 30px Inter,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('5′10″ · 1.78 m',128,33);
+  const tx=new THREE.CanvasTexture(cv);tx.colorSpace=THREE.SRGBColorSpace;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,depthTest:false}));sp.scale.set(.6,.15,1);sp.position.y=1.98;sp.renderOrder=9;g.add(sp);
+  /* thin line from the floor to the top of the head */
+  B(g,.006,1.778,.006,M('#b8672e',.5),.3,0,0);return g}},
  pouf:{st:['Round'],f:(it,_s,c)=>{const g=new THREE.Group();C(g,.225,.215,.4,M(it.c2||c,.95),0,0,0,28);return g}},
  wshelf:{st:['Open shelves'],f:(it,_s,c)=>{const sh=st&&st.it.shelves;if(sh)c=SETS.wood[sh.c][1]; /* same finish as the bookcases either side */const g=new THREE.Group(),W=M(c,.55),w=it.w,d=it.d,y0=1.5,h=2.4;
   /* one continuous unit bridging the two bookcases above the study table: three rows for artefacts, desk kept clear below (Iris) */
@@ -1167,11 +1178,12 @@ function applyFinishes(){const L=LOOKS[st.th];CT.fab=SETS.fabric[L.fab][1];CT.wo
  const A=ACCENTS[st.ac];if(A.d){accMat.map=texOf({d:A.d,t:1},'a'+st.ac);accMat.map.repeat.set(1,1);accMat.color.set('#fff')}else{accMat.map=null;accMat.color.set(A.c||PAINTS[st.z.living[1]][1])}accMat.needsUpdate=true;
  cabMat.color.set(CABS[st.cb][1]);topMat.color.set(TOPS[st.tp][1]);topMat.roughness=TOPS[st.tp][2];topMat.map=TOPS[st.tp][3]?MARBLE:SPECK;const cw=st.cb<3||CABS[st.cb][2]===2;cabMat.map=cw?GRAIN:PLASTER;cabMat.roughness=cw?.45:.6;cabMat.needsUpdate=true;topMat.needsUpdate=true;
  const idea=!!LOOKS[st.th].idea;ideaG.visible=idea;plainG.visible=!idea;relief(HQ)}
+let PERSON=(()=>{try{return localStorage.getItem('aluva-person')!=='0'}catch(e){return true}})();
 function buildItem(it){if(it.obj){furnG.remove(it.obj);disposeTree(it.obj);it.obj=null}if(it.hide||isHidden(it)||(it.idea&&!LOOKS[st.th].idea))return;const b=BUILD[it.k],s=st.it[KEY(it)],col=it.cs?SETS[it.cs][s.c][1]:null;
  const g=b.f(it,b.st[s.s],col);const hx=c=>new THREE.Color(c).getHexString(),ch=col&&hx(col),wh=hx(CT.wood),fh=hx(CT.fab);
  g.traverse(o=>{o.userData.item=it;if(!o.isMesh||Array.isArray(o.material))return;const m=o.material;if(m.type!=='MeshStandardMaterial'||m.map||m.metalness>0||m.transparent||m.emissiveIntensity>0&&m.emissive.getHex())return;const h=m.color.getHexString();
   if(h===wh||(it.cs==='wood'&&h===ch))o.material=MW(m.color.getStyle());else if(h===fh||(it.cs==='fabric'&&h===ch&&it.k!=='rug'))o.material=MF(m.color.getStyle())});
- it.obj=g;placeObj(it);if(it.fl)g.visible=ffShown();furnG.add(g)}
+ it.obj=g;placeObj(it);if(it.fl)g.visible=ffShown();if(it.id==='person')g.visible=PERSON;furnG.add(g)}
 function buildAll(){applyFinishes();for(const it of ITEMS)buildItem(it);updateUI();saveHash()}
 let ht;function saveHash(){clearTimeout(ht);ht=setTimeout(()=>{const L=encL();try{history.replaceState(null,'','#l'+encS(st)+(L?'_'+L:'')+(LVQ?'~'+LVQ:''))}catch(e){}try{localStorage.setItem('aluva-look',enc(st));localStorage.setItem('aluva-layout',L)}catch(e){}},300)}
 /* placement helpers */
@@ -1454,8 +1466,8 @@ st=fromHash||saved||lookState(LOOKS.findIndex(l=>l.def));
 if(innerWidth<innerHeight)cam.position.set(13,22,21);else cam.position.set(9,13,14);orbit.target.set(0,0,0);
 buildWalls();buildAll();
 /* level views: switching rebuilds the house, so the page reloads with the new flags and keeps the camera */
-{const fl={i:INSET,3:D30};for(const b of document.querySelectorAll('[data-lev]')){const k=b.dataset.lev[1];b.setAttribute('aria-pressed',String(!!b.dataset.on===fl[k]));
-  b.onclick=()=>{if(!!b.dataset.on===fl[k])return;const n={...fl,[k]:!!b.dataset.on},q=(n.i?'':'r')+(n[3]?'':'4')+(ARCH?'':'n'),L=encL();
+{const fl={i:INSET,3:D30};for(const b of document.querySelectorAll('[data-lv]')){const k=b.dataset.lv;b.setAttribute('aria-pressed',String(fl[k]));
+  b.onclick=()=>{const n={...fl,[k]:!fl[k]},q=(n.i?'':'r')+(n[3]?'':'4')+(ARCH?'':'n'),L=encL();
    try{sessionStorage.setItem('aluva-cam',JSON.stringify({p:cam.position.toArray(),t:orbit.target.toArray(),m:mode}))}catch(e){}
    history.replaceState(null,'',location.pathname+location.search+'#l'+encS(st)+(L?'_'+L:'')+(q?'~'+q:''));location.reload()}}
  $('levNote').textContent=(INSET?'Steps sit inside the foyer and library, so the living and dining floors run right up to the wall. At the library, short walls run in along the steps and the door sits at the top of them, opening into the library. ':'')+(D30?'Sunken floors are 15 cm higher with the ceiling unchanged: about 3.35 m floor to ceiling instead of 3.5 m. The garden stays where it is, so the back landing is now level with the utility (one step down to the lawn).':'');
@@ -1464,11 +1476,12 @@ buildWalls();buildAll();
  if(/[r4i3]/.test(LVQ)){saveHash();setTimeout(()=>toast((INSET?'Recessed steps':'Steps in the rooms')+' · '+(D30?'30 cm drop':'45 cm drop')),600)}}
 /* layers panel: switches mirror the top-bar Walls / 1st floor buttons; arches and furniture switch in place */
 function syncLayers(){const P=(k,v)=>{const b=document.querySelector(`[data-layer=${k}]`);if(b)b.setAttribute('aria-pressed',String(!!v))};
- P('arch',ARCH);P('walls',$('tWalls').getAttribute('aria-pressed')==='true');P('ff',$('mUp').getAttribute('aria-pressed')==='true');P('furn',furnG.visible)}
+ P('arch',ARCH);P('walls',$('tWalls').getAttribute('aria-pressed')==='true');P('ff',$('mUp').getAttribute('aria-pressed')==='true');P('furn',furnG.visible);P('person',PERSON)}
 for(const b of document.querySelectorAll('[data-layer]'))b.onclick=()=>{const k=b.dataset.layer;
  if(k==='arch'){ARCH=!ARCH;LVQ=LVQ.replace(/n/g,'')+(ARCH?'':'n');buildWalls();saveHash();toast(ARCH?(WH>=H?'Arches on':'Arches on. Turn on full-height walls or walk through to see them.'):'Arches off')}
  else if(k==='walls'){$('tWalls').click()}else if(k==='ff'){$('mUp').click()}
  else if(k==='furn'){furnG.visible=!furnG.visible}
+ else if(k==='person'){PERSON=!PERSON;const it=ITEMS.find(i=>i.id==='person');if(it.obj)it.obj.visible=PERSON;try{localStorage.setItem('aluva-person',PERSON?'1':'0')}catch(e){};if(PERSON)toast('Drag the person anywhere to compare heights')}
  syncLayers()};
 for(const id of['tWalls','mUp'])$(id).addEventListener('click',()=>setTimeout(syncLayers));
 $('bLayers').addEventListener('click',syncLayers);syncLayers();
