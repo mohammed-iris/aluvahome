@@ -99,7 +99,7 @@ header h1{font-size:17px}
 .shead h2{margin:0;font-size:17px}
 .grab{display:none}
 #panel .v{display:none}
-#panel[data-view=look] .v-look,#panel[data-view=rooms] .v-rooms,#panel[data-view=item] .v-item,#panel[data-view=finish] .v-finish,#panel[data-view=more] .v-more,#panel[data-view=ideas] .v-ideas{display:block}
+#panel[data-view=look] .v-look,#panel[data-view=rooms] .v-rooms,#panel[data-view=item] .v-item,#panel[data-view=finish] .v-finish,#panel[data-view=more] .v-more,#panel[data-view=ideas] .v-ideas,#panel[data-view=layers] .v-layers{display:block}
 #panel[data-view=look] .v-finish{display:block}
 #sel .top{display:none}#sel{margin-top:4px}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -170,11 +170,19 @@ body.fdrag canvas#c{cursor:grabbing}
  <div class="v v-look"><div class="sec"><div class="looks" id="looks"></div></div></div>
  <div class="v v-finish"><div class="sec"><h2>Rooms and finishes</h2><div id="zones"></div>
  <p class="note">Traced from the architect's furniture layouts: ground floor W-1.01 and first floor W-1.02. Ceiling height of 3.0 m, 230 mm walls and window heights are assumptions; check them against site measurements.</p></div></div>
- <div class="v v-more">
-  <div class="sec" id="levSec"><h2>Levels and steps</h2>
+ <div class="v v-layers">
+  <div class="sec"><h2>Structure</h2>
+   <button class="row-b" data-layer="arch" aria-pressed="true">Arches <span class="sw"></span></button>
+   <button class="row-b" data-layer="walls" aria-pressed="false">Full-height walls <span class="sw"></span></button>
+   <button class="row-b" data-layer="ff" aria-pressed="false">First floor <span class="sw"></span></button>
+   <button class="row-b" data-layer="furn" aria-pressed="true">Furniture <span class="sw"></span></button>
+   <p class="note">Arches sit under the living–dining beam and under the dining–kitchen lintel. They show when the walls are full height or when you walk through.</p></div>
+  <div class="sec" id="levSec"><h2>Floor levels</h2>
    <h3>Steps</h3><div class="seg" role="group" aria-label="Steps"><button class="b" data-lev="si" aria-pressed="false">Into living and dining</button><button class="b" data-lev="si" data-on="1" aria-pressed="false">Recessed into foyer and library</button></div>
    <h3>Drop to living, dining, kitchen, bedroom</h3><div class="seg" role="group" aria-label="Level drop"><button class="b" data-lev="s3" aria-pressed="false">45 cm · 3 steps</button><button class="b" data-lev="s3" data-on="1" aria-pressed="false">30 cm · 2 steps</button></div>
    <p class="note" id="levNote"></p></div>
+   </div>
+ <div class="v v-more">
   <div class="sec" id="qSec"><h2>View quality</h2><div class="seg" role="group" aria-label="View quality"><button class="b" data-q="0" aria-pressed="false">Phone view · light and smooth</button><button class="b" data-q="1" aria-pressed="false">Full view · photoreal</button></div><p class="note">Full view adds real-world reflections, surface texture, warm room lamps, soft shadows and ambient occlusion. It needs a laptop or a recent phone. Add ?view=phone or ?view=full to a link to choose for whoever opens it.</p></div>
   <button class="row-b" id="render">Render a photo-quality picture <span>✦</span></button>
   <button class="row-b" id="tourBtn2">Guided tour <span>▶</span></button>
@@ -188,6 +196,7 @@ body.fdrag canvas#c{cursor:grabbing}
  <button class="tb" id="bIdeas" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>Our ideas</button>
  <button class="tb" id="bLook" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.3-1-1.6-1-2.8 0-1 .8-1.6 1.8-1.6H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg>Look</button>
 
+ <button class="tb" id="bLayers" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 3 2.5 8 12 13l9.5-5z"/><path d="M2.5 12 12 17l9.5-5"/><path d="M2.5 16 12 21l9.5-5"/></svg>Layers</button>
  <button class="tb" id="bMeasure" aria-pressed="false" title="Tape measure (M)"><svg viewBox="0 0 24 24"><path d="M3 15.5 15.5 3 21 8.5 8.5 21z"/><path d="M7 11.5l2 2M9.5 9l1.5 1.5M12 6.5l2 2M14.5 4l1.5 1.5"/></svg>Measure</button>
  <button class="tb" id="bMore" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>More</button>
 </nav>
@@ -241,8 +250,9 @@ const ROOMS=[
 ];
 /* level views (share-link suffix ~<flags>): 'i' = steps recessed into the foyer and library, '3' = only 30 cm drop (one step less).
    The ceiling stays at H, so a raised sunken floor means a lower room. The garden ground stays where it is (GROUND). */
-const LVQ=(()=>{const m=location.hash.match(/~([a-z0-9]*)$/);if(m)try{history.replaceState(null,'',location.hash.slice(0,m.index)||location.pathname+location.search)}catch(e){}return m?m[1]:''})();
+let LVQ=(()=>{const m=location.hash.match(/~([a-z0-9]*)$/);if(m)try{history.replaceState(null,'',location.hash.slice(0,m.index)||location.pathname+location.search)}catch(e){}return m?m[1]:''})();
 const OLDQ=/[i3]/.test(LVQ),INSET=OLDQ?LVQ.includes('i'):!LVQ.includes('r'),D30=OLDQ?LVQ.includes('3'):!LVQ.includes('4'),GROUND=-.45; /* default (Iris, 13 Dec): steps recessed, 30 cm drop */
+let ARCH=!LVQ.includes('n'); /* arches layer (Iris, 19 Dec): on unless the link says ~n */
 const LOW=D30?-.30:-.45,SUNK=['Living room','Dining','Kitchen','Bedroom','Toilet','Utility','Powder room','Wash','Courtyard'];
 for(const r of ROOMS)r.lv=r.n==='Courtyard'?LOW-.3:r.n==='Powder room'?LOW-.1:r.n==='Back landing'?GROUND+.15:SUNK.includes(r.n)?LOW:0; /* powder room 10 cm below the kitchen (kitchen layout drawing) */ /* courtyard is a further 30 cm below dining */
 const WB=Math.min(LOW,GROUND)-.35; /* wall bottoms */
@@ -662,6 +672,11 @@ function lightsKit(){if(WH<H)return;const g=wallG,y=H;
 function glass(ax,c,a,b,y0,y1,block){y1=Math.min(y1,WH);if(y1<=y0)return;const h=ax==='h',L=b-a,mid=(a+b)/2;const m=new THREE.Mesh(new THREE.BoxGeometry(h?L:.02,y1-y0,h?.02:L),glassMat);m.position.set(h?mid:c,(y0+y1)/2,h?c:mid);wallG.add(m);
  const f=new THREE.Mesh(new THREE.BoxGeometry(h?L:.06,.05,h?.06:L),frameMat);f.position.set(h?mid:c,y0+.025,h?c:mid);wallG.add(f);
 if(block)cols.push(h?{x0:a,x1:b,z0:c-.05,z1:c+.05}:{x0:c-.05,x1:c+.05,z0:a,z1:b})}
+/* arches layer: px wall line + span; top = underside of what it sits under (beam soffit / door lintel) */
+const ARCHES=[
+ {ax:'v',c:697,a:492,b:721,in:T/2,top:H-.45,spr:LOW+1.75,pier:.14,mat:()=>zm.living.paint}, /* living | dining, under the downstand beam */
+ {ax:'h',c:492,a:815,b:975,top:LOW+LINTEL,spr:LOW+1.42,mat:()=>zm.living.paint}, /* dining | kitchen opening, under the 7 ft lintel */
+];
 function buildWalls(){scene.remove(wallG);disposeTree(wallG);wallG=new THREE.Group();cols=[];scene.add(wallG);
  for(const[ax,lp,ap,bp,ops=[],o={}]of WALLS){if(o.cut&&WH>H)continue;const cv2=ax==='h'?X:Z,c=(ax==='h'?Z:X)(lp),hh=o.h||H;let cur=cv2(ap)-T/2;const end=cv2(bp)+T/2;
   for(const p of [...ops].sort((p,q)=>p.a-q.a)){const a=cv2(p.a),b=cv2(p.b);seg(ax,c,cur,a,o.y0??WB,hh,true,o);
@@ -680,6 +695,16 @@ function buildWalls(){scene.remove(wallG);disposeTree(wallG);wallG=new THREE.Gro
  for(const q of CUTS)if(q[0]>=979){const x0=X(q[0])+T/2,x1=X(q[2]),y1=Math.min(H,WH);B(wallG,x1-x0,y1-LOW,.006,zm.living.paint,(x0+x1)/2,LOW,Z(620)+T/2+.003)}
  /* downstand beam under the first-floor wall between the upper foyer and bedroom 2 (FF x697), across the living room from the foyer wall to the wall behind the dining hutch (Iris); 230 wide, 450 deep, same in every level view since the ceiling does not move */
  if(WH>=H){const bx=X(697),z0=Z(492)+T/2,z1=Z(721)-T/2,bd=.45,bm=B(wallG,T,bd,z1-z0,M('#f6f3ee',.95),bx,H-bd,(z0+z1)/2);bm.castShadow=true}
+ /* arches (Iris, 19 Dec): semi-elliptical arch under the living-dining beam on slim piers, and one under the dining-kitchen lintel; each face painted for its own room; "Arches" layer */
+ if(ARCH&&WH>=H)for(const q of ARCHES){const v=q.ax==='v',c=(v?X:Z)(q.c),a0=(v?Z:X)(q.a)+(q.in||0),b0=(v?Z:X)(q.b)-(q.in||0),pw=q.pier||0,a=a0+pw,b=b0-pw,L=b-a,top=q.top,spr=q.spr,rise=top-spr;
+  for(const sd of[-1,1]){const sh=new THREE.Shape();sh.moveTo(0,0);sh.lineTo(0,rise);sh.lineTo(L,rise);sh.lineTo(L,0);sh.absellipse(L/2,0,L/2,rise-.06,0,Math.PI,false);
+   const g=new THREE.ExtrudeGeometry(sh,{depth:T/2,bevelEnabled:false,curveSegments:40});g.translate(0,0,sd<0?-T/2:0);
+   const pm=v?paintAt(c+sd*(T/2+.15),(a+b)/2):paintAt((a+b)/2,c+sd*(T/2+.15)),m=new THREE.Mesh(g,pm);
+   if(v){m.rotation.y=-Math.PI/2;m.position.set(c,spr,a)}else m.position.set(a,spr,c);m.castShadow=m.receiveShadow=true;wallG.add(m)}
+  /* piers with a small capital at the springing line */
+  if(pw)for(const e of[a0+pw/2,b0-pw/2]){const px=v?c:e,pz=v?e:c,w=v?T+.04:pw,d=v?pw:T+.04;B(wallG,w,spr-LOW,d,q.mat(),px,LOW,pz);B(wallG,v?T+.08:pw+.04,.06,v?pw+.04:T+.08,q.mat(),px,spr-.06,pz)}
+  /* thin impost band where the arch springs off a plain jamb */
+  if(!pw)for(const e of[a0,b0]){const px=v?c:e,pz=v?e:c;B(wallG,v?T+.04:.03,.05,v?.03:T+.04,q.mat(),px,spr-.05,pz)}}
  /* curved stair wall */
  /* one wall from the living room up to the stair tower's eave: same thickness and finishes inside and out on both floors (Iris) */
  const dTop=WH>H?FL+FH:FLV?FL+1.2:Math.min(H,WH);
@@ -1203,7 +1228,7 @@ for(const b of document.querySelectorAll('[data-q]'))b.onclick=()=>{if((b.datase
 $('qPill').onclick=()=>{setQ(!HQ);toast(HQ?'Full view: photoreal lighting. Switch back if it feels slow.':'Phone view: lighter and smoother.')};
 $('share').onclick=async()=>{const L=encL(),url=location.href.split('#')[0]+'#l'+encS(st)+(L?'_'+L:'')+(LVQ?'~'+LVQ:'');try{await navigator.clipboard.writeText(url);toast('Link copied. It opens with this exact look.')}catch(e){toast(url)}};
 /* sheet: one panel that shows rooms, looks, finishes, an item, or more */
-const PANEL=$('panel'),TB={rooms:$('bRooms'),ideas:$('bIdeas'),look:$('bLook'),more:$('bMore')},TITLES={ideas:'Our ideas',look:'Looks',rooms:'Rooms',finish:'Rooms and finishes',more:'More'};
+const PANEL=$('panel'),TB={rooms:$('bRooms'),ideas:$('bIdeas'),look:$('bLook'),more:$('bMore'),layers:$('bLayers')},TITLES={layers:'Layers',ideas:'Our ideas',look:'Looks',rooms:'Rooms',finish:'Rooms and finishes',more:'More'};
 const sheetOpen=()=>PANEL.classList.contains('open');
 function openSheet(v,title){PANEL.dataset.view=v;$('shTitle').textContent=title||TITLES[v]||'';PANEL.classList.add('open');PANEL.scrollTop=0;for(const k in TB)TB[k].setAttribute('aria-expanded',k===v);if(v==='rooms')fillTiles();wake()}
 function closeSheet(){PANEL.classList.remove('open');for(const k in TB)TB[k].setAttribute('aria-expanded',false);if(selItem){setSel(null);updateUI()}selZone=null}
@@ -1430,13 +1455,23 @@ if(innerWidth<innerHeight)cam.position.set(13,22,21);else cam.position.set(9,13,
 buildWalls();buildAll();
 /* level views: switching rebuilds the house, so the page reloads with the new flags and keeps the camera */
 {const fl={i:INSET,3:D30};for(const b of document.querySelectorAll('[data-lev]')){const k=b.dataset.lev[1];b.setAttribute('aria-pressed',String(!!b.dataset.on===fl[k]));
-  b.onclick=()=>{if(!!b.dataset.on===fl[k])return;const n={...fl,[k]:!!b.dataset.on},q=(n.i?'':'r')+(n[3]?'':'4'),L=encL();
+  b.onclick=()=>{if(!!b.dataset.on===fl[k])return;const n={...fl,[k]:!!b.dataset.on},q=(n.i?'':'r')+(n[3]?'':'4')+(ARCH?'':'n'),L=encL();
    try{sessionStorage.setItem('aluva-cam',JSON.stringify({p:cam.position.toArray(),t:orbit.target.toArray(),m:mode}))}catch(e){}
    history.replaceState(null,'',location.pathname+location.search+'#l'+encS(st)+(L?'_'+L:'')+(q?'~'+q:''));location.reload()}}
  $('levNote').textContent=(INSET?'Steps sit inside the foyer and library, so the living and dining floors run right up to the wall. At the library, short walls run in along the steps and the door sits at the top of them, opening into the library. ':'')+(D30?'Sunken floors are 15 cm higher with the ceiling unchanged: about 3.35 m floor to ceiling instead of 3.5 m. The garden stays where it is, so the back landing is now level with the utility (one step down to the lawn).':'');
  let c=null;try{c=JSON.parse(sessionStorage.getItem('aluva-cam')||'null');sessionStorage.removeItem('aluva-cam')}catch(e){}
  if(c&&c.m!=='walk'){cam.position.fromArray(c.p);orbit.target.fromArray(c.t);orbit.update()}
- if(LVQ||OLDQ){saveHash();setTimeout(()=>toast((INSET?'Recessed steps':'Steps in the rooms')+' · '+(D30?'30 cm drop':'45 cm drop')),600)}}
+ if(/[r4i3]/.test(LVQ)){saveHash();setTimeout(()=>toast((INSET?'Recessed steps':'Steps in the rooms')+' · '+(D30?'30 cm drop':'45 cm drop')),600)}}
+/* layers panel: switches mirror the top-bar Walls / 1st floor buttons; arches and furniture switch in place */
+function syncLayers(){const P=(k,v)=>{const b=document.querySelector(`[data-layer=${k}]`);if(b)b.setAttribute('aria-pressed',String(!!v))};
+ P('arch',ARCH);P('walls',$('tWalls').getAttribute('aria-pressed')==='true');P('ff',$('mUp').getAttribute('aria-pressed')==='true');P('furn',furnG.visible)}
+for(const b of document.querySelectorAll('[data-layer]'))b.onclick=()=>{const k=b.dataset.layer;
+ if(k==='arch'){ARCH=!ARCH;LVQ=LVQ.replace(/n/g,'')+(ARCH?'':'n');buildWalls();saveHash();toast(ARCH?(WH>=H?'Arches on':'Arches on. Turn on full-height walls or walk through to see them.'):'Arches off')}
+ else if(k==='walls'){$('tWalls').click()}else if(k==='ff'){$('mUp').click()}
+ else if(k==='furn'){furnG.visible=!furnG.visible}
+ syncLayers()};
+for(const id of['tWalls','mUp'])$(id).addEventListener('click',()=>setTimeout(syncLayers));
+$('bLayers').addEventListener('click',syncLayers);syncLayers();
 $('loading').remove();
 }
 </script>
