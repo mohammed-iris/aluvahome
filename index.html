@@ -973,7 +973,11 @@ const ceilG=new THREE.Group();scene.add(ceilG);
   const t=new THREE.Mesh(new THREE.BoxGeometry(len,.05,w),tm);t.position.set(SCm.x+Math.cos(a)*rm,(i+1)*.176-.025,SCm.z-Math.sin(a)*rm);t.rotation.y=a;t.castShadow=t.receiveShadow=true;g.add(t);
   /* no support rods: the treads cantilever out of the curved wall (Iris) */}
  const pts=[];for(let i=0;i<=40;i++){const a=Math.PI/2+i*Math.PI/40;pts.push(new THREE.Vector3(SCm.x+Math.cos(a)*(SCm.ri+.05),i/40*n*.176+.9,SCm.z-Math.sin(a)*(SCm.ri+.05)))}
- const rail=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),60,.025,6),brass);g.add(rail);g.position.y=LOW;g.scale.y=(H-LOW)/H;scene.add(g)}
+ const rail=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),60,.025,10),brass);rail.castShadow=true;g.add(rail);
+ /* a brass pillar from every tread up to the handrail, with a collar at each end, and a thicker newel post where the rail starts (Iris, 22 Dec) */
+ const post=(p,y0,r)=>{const a=Math.PI/2+p*Math.PI,x=SCm.x+Math.cos(a)*(SCm.ri+.05),z=SCm.z-Math.sin(a)*(SCm.ri+.05),y1=p*n*.176+.9;C(g,r,r,y1-y0,brass,x,y0,z,12);C(g,r*1.9,r*2.2,.022,brass,x,y0,z,16);C(g,r*1.5,r,.03,brass,x,y1-.05,z,12)};
+ for(let i=0;i<n;i++)post((i+.5)/n,(i+1)*.176,.012);post(0,0,.022);
+g.position.y=LOW;g.scale.y=(H-LOW)/H;scene.add(g)}
 /* concealed storage under the stair, following its rise along the curved wall: half-height open shelves at the low end,
    then full-depth cabinets with flush doors for the electrical DB, ONU/network rack, inverter and batteries (Iris) */
 {const g=new THREE.Group(),n=17,k=(H-LOW)/H,ro=SCm.ro-.02,dp=.6,ri=ro-dp,rm=(ro+ri)/2,body=M('#efe9df',.6),wd=M('#8a6a4a',.55),gap=M('#2a2420',.8),sh=M('#8a6a4a',.6);
