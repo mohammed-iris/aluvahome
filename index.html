@@ -157,6 +157,11 @@ body.canGrab canvas#c{cursor:grab}
 @media (max-width:760px),(pointer:coarse) and (max-width:1000px){#lay{left:10px;top:calc(max(10px,env(safe-area-inset-top)) + 58px)}#lay .b{min-height:40px}}
 @media (max-width:600px){#lay{top:calc(max(10px,env(safe-area-inset-top)) + 114px)}}
 @media (prefers-reduced-motion:reduce){#lay{transition:none}}
+/* layers by room */
+.rl summary{font-size:16px;font-weight:700;min-height:48px}.rl h3{margin:12px 0 4px}
+.fr{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:0 4px;border:0;border-bottom:1px solid var(--line);background:transparent;cursor:pointer;font:inherit;font-size:14px;color:inherit;text-align:left}
+.fr.all{font-weight:600;font-size:15px}.fr[aria-pressed=false]>span:first-child{color:var(--mute)}
+.fr:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.8.3/build/index.module.js","three-gpu-pathtracer":"https://cdn.jsdelivr.net/npm/three-gpu-pathtracer@0.0.23/build/index.module.js"}}</script>
 </head>
@@ -182,20 +187,17 @@ body.canGrab canvas#c{cursor:grab}
  <div class="v v-finish"><div class="sec"><h2>Rooms and finishes</h2><div id="zones"></div>
  <p class="note">Traced from the architect's furniture layouts: ground floor W-1.01 and first floor W-1.02. Ceiling height of 3.0 m, 230 mm walls and window heights are assumptions; check them against site measurements.</p></div></div>
  <div class="v v-layers">
-  <div class="sec"><h2>Structure</h2>
-   <button class="row-b" data-layer="arch" aria-pressed="true">Arches <span class="sw"></span></button>
+  <div id="hidSec"></div>
+  <div class="sec"><h2>Whole house</h2>
    <button class="row-b" data-layer="walls" aria-pressed="false">Full-height walls <span class="sw"></span></button>
    <button class="row-b" data-layer="ff" aria-pressed="false">First floor <span class="sw"></span></button>
-   <button class="row-b" data-layer="furn" aria-pressed="true">Furniture <span class="sw"></span></button>
+   <button class="row-b" data-layer="furn" aria-pressed="true">All furniture <span class="sw"></span></button>
    <button class="row-b" data-layer="person" aria-pressed="true">Person · 5 ft 10 in <span class="sw"></span></button>
-   <p class="note">Arches sit under the living–dining beam and under the dining–kitchen lintel. They show when the walls are full height or when you walk through.</p></div>
-  <div class="sec" id="levSec"><h2>Floor levels</h2><p class="note" style="margin-top:0">These rebuild the house, so the page reloads.</p>
-   <p class="note" style="margin:10px 0 0">Foyer steps, all with LED strips</p>
-   <div class="seg" id="stepSeg" role="group" aria-label="Foyer steps"><button class="b" style="flex-basis:100%" data-step="1" aria-pressed="false">Recessed</button><button class="b" style="flex-basis:100%" data-step="2" aria-pressed="false">Arched · one inside, one outside</button><button class="b" style="flex-basis:100%" data-step="3" aria-pressed="false">Arched · both outside, with planters</button></div>
-   <p class="note" style="margin:10px 0 0">Drop from the foyer and library down to living, dining, kitchen and bedroom</p>
-   <div class="seg" id="dropSeg" role="group" aria-label="Floor drop"><button class="b" style="min-width:70px" data-drop="15" aria-pressed="false">15 cm</button><button class="b" style="min-width:70px" data-drop="30" aria-pressed="false">30 cm</button><button class="b" style="min-width:70px" data-drop="35" aria-pressed="false">35 cm</button></div>
+   <h3>Floor drop</h3>
+   <div class="seg" role="group" aria-label="Floor drop"><button class="b" data-lv="d" data-v="15">15 cm</button><button class="b" data-lv="d" data-v="35">35 cm</button></div>
    <p class="note" id="levNote"></p></div>
-   </div>
+  <div id="roomSec"></div>
+  </div>
  <div class="v v-more">
   <div class="sec" id="qSec"><h2>View quality</h2><div class="seg" role="group" aria-label="View quality"><button class="b" data-q="0" aria-pressed="false">Phone view · light and smooth</button><button class="b" data-q="1" aria-pressed="false">Full view · photoreal</button></div><p class="note">Full view adds real-world reflections, surface texture, warm room lamps, soft shadows and ambient occlusion. It needs a laptop or a recent phone. Add ?view=phone or ?view=full to a link to choose for whoever opens it.</p></div>
   <button class="row-b" id="render">Render a photo-quality picture <span>✦</span></button>
@@ -262,13 +264,18 @@ const ROOMS=[
  {n:'Courtyard',r:[[768,721,979,893]],z:'pond',v:[873,705,3.14],open:1},
  {n:'Back landing',r:[[1153,181,1310,258]],z:'outdoor',v:[1180,250,-2.3],open:1}, /* open landing outside the utility (Iris: not a store room), two steps down outward */
 ];
-/* level views (share-link suffix ~<flags>): foyer steps (Iris, 22 Dec, only these three): none = two arcs both outside between fluted planters (Iris's photo), 'h' = two arcs, one inside and one outside, 'e' = recessed. Library steps are always recessed. Retired and ignored: 'r'. Drop: none = 30 cm, '4' = 35 cm (was 45 cm until 22 Dec), '1' = 15 cm. Old links: 'i' / '3'.
+/* level and layer choices, kept in the share link as ~<flags> (Iris, 22 Dec):
+   floor drop: none = 15 cm, '4' = 35 cm. Foyer steps: none = arched with planters, 'e' = recessed, 'h' = one arc in and one out (no longer in the panel, old links still open it).
+   Library steps: none = recessed, 'b' = arched. Living arch: 'v' = off. Kitchen entrance: none = arched, 'u' = raised, 'k' = flat.
+   Old links: '1' = 15 cm, 'n' = both arches off, 'i' / '3' = 35 cm; 'r' is ignored. 30 cm was dropped.
    The ceiling stays at H, so a raised sunken floor means a lower room. The garden ground stays where it is (GROUND). */
 let LVQ=(()=>{const m=location.hash.match(/~([a-z0-9]*)$/);if(m)try{history.replaceState(null,'',location.hash.slice(0,m.index)||location.pathname+location.search)}catch(e){}return m?m[1]:''})();
-const OLDQ=/[i3]/.test(LVQ),DROP=OLDQ?(LVQ.includes('3')?30:35):LVQ.includes('1')?15:LVQ.includes('4')?35:30,GROUND=-.45; /* default: 30 cm drop */
-let ARCH=!LVQ.includes('n'); /* arches layer (Iris, 19 Dec): on unless the link says ~n */
-const STY=LVQ.includes('h')?2:LVQ.includes('e')?1:3;
-const LOW=-DROP/100,NR=Math.round(DROP/15),RISE=-LOW/NR, /* risers between the levels: 15 cm = 1, 30 cm = 2 x 15, 35 cm = 2 x 17.5 */
+const DROP=/[4i3]/.test(LVQ)?35:15,GROUND=-.45;
+let ARCH=!/[nv]/.test(LVQ),KIT=/[nk]/.test(LVQ)?1:LVQ.includes('u')?2:3; /* living arch on/off; kitchen entrance 1 flat, 2 raised, 3 arched */
+const STY=LVQ.includes('h')?2:LVQ.includes('e')?1:3,LIBS=LVQ.includes('b')?2:1;
+const lvFlags=(o={})=>{const q={d:DROP,s:STY,l:LIBS,a:ARCH,k:KIT,...o};return(q.d===35?'4':'')+['e','h',''][q.s-1]+(q.l===2?'b':'')+(q.a?'':'v')+['k','u',''][q.k-1]};
+LVQ=lvFlags();
+const LOW=-DROP/100,NR=Math.round(DROP/15),RISE=-LOW/NR, /* risers between the levels: 15 cm = 1, 35 cm = 2 x 17.5 */
  SUNK=['Living room','Dining','Kitchen','Bedroom','Toilet','Utility','Powder room','Wash','Courtyard'];
 for(const r of ROOMS)r.lv=r.n==='Courtyard'?LOW-.3:r.n==='Powder room'?LOW-.1:r.n==='Back landing'?Math.min(LOW,GROUND+.15):SUNK.includes(r.n)?LOW:0; /* powder room 10 cm below the kitchen (kitchen layout drawing) */ /* courtyard is a further 30 cm below dining */
 const WB=Math.min(LOW,GROUND)-.35; /* wall bottoms */
@@ -277,8 +284,8 @@ const COURT0=-.75; /* courtyard floor in the original 45 cm design: courtyard wi
 const POND=[768,764,979,893]; /* pond shrunk: the first 60 cm along the dining edge is the bay seat */
 /* rounded steps between levels: [x0,y0,x1,y1 px, top level m]; each lower slab is larger and sits under the one above */
 /* CUTS: px rects taken out of the upper floor (foyer, library) for recessed steps; the steps' openings then reach down to the lower floor */
-const CUTS=NR>1?[[979,628,1000,700]]:[];
-const STEPS=NR>1?[[979,628,1000,700,-RISE,.03]]:[]; /* library; the foyer's are added below by STY */
+const CUTS=NR>1&&LIBS===1?[[979,628,1000,700]]:[];
+const STEPS=NR>1&&LIBS===1?[[979,628,1000,700,-RISE,.03]]:[]; /* library; the foyer's are added below by STY */
 if(STY===1&&NR>1){CUTS.push([602,721,688,742]);STEPS.push([602,721,688,742,-RISE,.03])}
 /* curved stair: centre, inner/outer radius (px) */
 const SC={x:480,y:565,ri:83,ro:152};
@@ -291,7 +298,7 @@ const WALLS=[
  ['v',990,118,127],['h',118,990,1153,[{t:'w',a:1035,b:1086,sill:2.55,head:2.85}]],
  ['h',296,339,486],
  ['h',406,486,760,[{t:'d',a:690,b:750,sw:1}]] /* bedroom door opens into the bedroom (Iris) */,
- ['h',492,688,979,[{t:'o',a:815,b:975}]],
+ ['h',492,688,979,[{t:'o',a:815,b:975,get head(){return KIT>1?H-.45-LOW:LINTEL}}]],
  ['h',397,979,1300],
  ['h',258,1153,1310,[{t:'d',a:1232,b:1290}]],
  /* back landing is open: no walls on its north and east sides */
@@ -441,7 +448,7 @@ const ITEMS=[
  {id:'ctab',hide:1,n:'Coffee table',k:'ctable',x:578,y:560,cs:'wood'},
  {id:'rug',hide:1,n:'Rug',k:'rug',x:560,y:580,cs:'fabric'},
  {id:'tv',hide:1,n:'TV and console',k:'tv',x:585,y:434,r:0,cs:'wood'},
- {id:'dining',n:'Dining set',k:'dining',x:826,y:612,cs:'wood'},
+ {id:'dining',ln:'Dining table',n:'Dining set',k:'dining',x:826,y:612,cs:'wood'},
  {id:'island',n:'Breakfast table',k:'island',x:966,y:287,cs:null},
  {id:'stools',hide:1,n:'Bar stools',k:'stools',x:966,y:323,r:180,cs:'fabric'},
  {id:'bed',n:'Bed',k:'bed',x:680,y:248,r:-90,cs:'fabric'},
@@ -496,8 +503,8 @@ const ITEMS=[
  ...[600,670].map((x,i)=>({id:'ffArm'+i,fl:1,g:'ffArms',n:'Balcony chairs',k:'arm',x,y:820,r:180,s:2,cs:'fabric'})),
  {id:'person',n:'Person · 5 ft 10 in',k:'person',x:730,y:640,r:-90,cs:null}, /* height check (Iris, 19 Dec): drag anywhere, Layers switch */
  /* 22 Dec (Iris): matching teak pair in an L replaces the old stair-side 2-seater and the diwan: 3-seater facing the TV, 2-seater at the stair facing east */
- {id:'sofaW',g:'sofaPair',n:'Teak sofas, 3 + 2 seater',k:'sofa',x:617,y:590,r:180,w:1.85,s:9,c:1,cs:'fabric'},
- {id:'sofaW2',g:'sofaPair',n:'Teak sofas, 3 + 2 seater',k:'sofa',x:514,y:541,r:90,w:1.35,s:9,c:1,cs:'fabric'},
+ {id:'sofaW',ln:'Teak 3-seater',g:'sofaPair',n:'Teak sofas, 3 + 2 seater',k:'sofa',x:617,y:590,r:180,w:1.85,s:9,c:1,cs:'fabric'},
+ {id:'sofaW2',ln:'Teak 2-seater',g:'sofaPair',n:'Teak sofas, 3 + 2 seater',k:'sofa',x:514,y:541,r:90,w:1.35,s:9,c:1,cs:'fabric'},
  /* 22 Dec (Iris: everything movable): chairs and stools one by one. with = travels with that piece, free = can also be moved on its own */
  ...[-.65,0,.65].flatMap((x,i)=>[-1,1].map((e,j)=>({id:'dch'+(i*2+j),g:'dchairs',with:'dining',free:1,one:1,n:'Dining chair',k:'dchairs',x:826+x*71,y:612+e*.52*71,r:e<0?0:180,cs:'fabric'}))),
  ...[-.6,0,.6].map((x,i)=>({id:'stool'+i,g:'stools',with:'island',free:1,one:1,n:'Bar stool',k:'stools',x:966+x*71,y:323,r:180,cs:'fabric'})),
@@ -517,7 +524,7 @@ const lead=it=>it.host?ITEMS.find(t=>t.id===it.host):it.with?ITEMS.find(t=>t.id=
 const mv=it=>it.free?it:lead(it);
 const setOff=f=>{const L=lead(f),t=-(L.r||0)*Math.PI/180,dx=f.x-L.x,dy=f.y-L.y;f.off={x:dx*Math.cos(t)+dy*Math.sin(t),y:-dx*Math.sin(t)+dy*Math.cos(t)};f.dr=(f.r||0)-(L.r||0)};
 const followers=L=>ITEMS.filter(t=>t!==L&&lead(t)===L);
-const isHidden=it=>!!(it.uh||(lead(it)!==it&&lead(it).uh));
+const isHidden=it=>!!(it.uh||(!it.free&&lead(it).uh)); /* chairs and stools have their own switch */
 const PLINTH=[0,.1,.15],PLN=['On the floor','10 cm plinth','15 cm plinth'];
 for(const it of ITEMS)it.d0={x:it.x,y:it.y,r:it.r||0};
 for(const f of ITEMS)if(lead(f)!==f){setOff(f);f.off0={...f.off};f.dr0=f.dr}
@@ -595,8 +602,12 @@ const PLW=.46,PLD=.42; /* fluted planters either side: width along the wall, dep
 const HYARC=(c,s,w=(HY.x1-HY.x0)/2)=>{const m=(HY.x0+HY.x1)/2,R=(w*w+s*s)/(2*s),a=Math.asin((s-R)/R),f=new THREE.Path();f.absarc(m,c-s+R,R,a,-Math.PI-a,true);return f};
 {const pz=z=>z*S+OY;if(STY===2||STY===1&&NR<2)CUTS.push([602,721,688,pz(HY.zb)]);for(const[c,s,t]of HYS)STEPS.push([602,pz(c-s*.85),688,pz(HY.zb)+.5,t,0,1])}
 /* recessed steps: the library door moves to the top of the steps. Short walls run in along the steps to carry it, and it opens into the library (Iris) */
-if(NR>1){const xe=1008,lw=WALLS.find(w=>w[0]==='v'&&w[1]===979&&w[2]===620);lw[4]=lw[4].map(o=>o.t==='d'&&o.a===628?{t:'o',a:628,b:700}:o);
+if(NR>1&&LIBS===1){const xe=1008,lw=WALLS.find(w=>w[0]==='v'&&w[1]===979&&w[2]===620);lw[4]=lw[4].map(o=>o.t==='d'&&o.a===628?{t:'o',a:628,b:700}:o);
  WALLS.push(['v',xe,620,708,[{t:'d',a:628,b:700,sw:1}]],['h',708,979,xe])}
+/* arched library steps (LIBS 2): circle arcs out into the dining room, door left in the wall above them. LIBA like HYS: [bow, half chord, top level]; the lower arc is kept clear of the wall end and the courtyard bench */
+const LX=X(979)-T/2,LZ=Z(664),LHW=36/S-.01,LIBA=LIBS===2?(NR>1?[[.52,.7,-RISE],[.24,LHW,0]]:[[.34,LHW,0]]):[];
+const LARC=(b,w)=>{const R=(w*w+b*b)/(2*b),a=Math.asin((R-b)/R),f=new THREE.Path();f.absarc(LX-b+R,LZ,R,Math.PI/2+a,Math.PI*1.5-a,false);return f};
+for(const[b,w,t]of LIBA)STEPS.push([(LX-b*.85)*S+OX,664-w*S,979+T*S/2,664+w*S,t,0,1]);
 const SCm={x:X(SC.x),z:Z(SC.y),ri:SC.ri/S,ro:SC.ro/S};
 const LIV=ROOMS[0];
 const lvAt=(x,z)=>{const r=roomAt(x,z);return r?r.lv:GROUND}; /* outside the house: garden level */
@@ -625,8 +636,8 @@ const ledMat=new THREE.MeshStandardMaterial({color:'#ffd9a0',emissive:'#ffb866',
 const ledTube=(pts,g,r=.007)=>{const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),Math.max(8,pts.length*2),r,6,false),ledMat);g.add(m);return m};
 function oslab(sh,yb,yt,mat,g=floorG){const ge=new THREE.ExtrudeGeometry(sh,{depth:yt-yb-.015,bevelEnabled:true,bevelThickness:.015,bevelSize:.015,bevelSegments:4,curveSegments:24});ge.rotateX(Math.PI/2);const m=new THREE.Mesh(ge,mat);m.position.y=yt-.015;m.castShadow=m.receiveShadow=true;g.add(m);return m}
 /* LED strip under a curved nose (front path from east to west) plus a soft glow on the tread below */
-function noseLED(front,top,drop=RISE){const P=front.getSpacedPoints(60),o=[];for(let i=0;i<P.length;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)];let nx=b.y-a.y,nz=-(b.x-a.x);const l=Math.hypot(nx,nz)||1;o.push([nx/l,nz/l])}
- const sg=o[30][1]>0?-1:1;ledTube(P.map((v,i)=>new THREE.Vector3(v.x+sg*o[i][0]*.02,top-.04,v.y+sg*o[i][1]*.02)),floorG,.01);
+function noseLED(front,top,drop=RISE,side=0){const P=front.getSpacedPoints(60),o=[];for(let i=0;i<P.length;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)];let nx=b.y-a.y,nz=-(b.x-a.x);const l=Math.hypot(nx,nz)||1;o.push([nx/l,nz/l])}
+ const sg=side||(o[30][1]>0?-1:1);ledTube(P.map((v,i)=>new THREE.Vector3(v.x+sg*o[i][0]*.02,top-.04,v.y+sg*o[i][1]*.02)),floorG,.01);
  const gl=new THREE.Shape();P.forEach((v,i)=>gl[i?'lineTo':'moveTo'](v.x+sg*o[i][0]*.02,v.y+sg*o[i][1]*.02));for(let i=P.length-1;i>=0;i--)gl.lineTo(P[i].x+sg*o[i][0]*.16,P[i].y+sg*o[i][1]*.16);
  const gm=new THREE.Mesh(new THREE.ShapeGeometry(gl),glowMat);gm.rotation.x=Math.PI/2;gm.position.y=top-drop+.004;gm.renderOrder=2;floorG.add(gm)}
 /* foyer steps with LED under each nose; the top slab sits 3 mm proud where it covers the wall's threshold (STY 3) */
@@ -635,7 +646,8 @@ function noseLED(front,top,drop=RISE){const P=front.getSpacedPoints(60),o=[];for
  for(const[c,s,t,w]of HYS)slab(HYARC(c,s,w),w?HY.zf+.1:HY.zb+(t?0:.01),STY===3&&!t?.003:t);
  if(STY===1)for(const[z,t]of NR>1?[[Z(721),-RISE],[Z(742),0]]:[[HY.zb,0]])noseLED(line(HY.x1,z,HY.x0,z),t);
  /* library steps */
- for(const[x,top]of NR>1?[[X(979),-RISE],[X(1000),0]]:[[X(979)-T/2,0]])noseLED(line(x,Z(700)-.02,x,Z(628)+.02),top)}
+ for(const[b,w,t]of LIBA){const f=LARC(b,w),P=f.getPoints(48),sh=new THREE.Shape(),xb=LX+(t?.1:T-.02);sh.moveTo(xb,P[0].y);for(const v of P)sh.lineTo(v.x,v.y);sh.lineTo(xb,P[P.length-1].y);sh.lineTo(xb,P[0].y);oslab(sh,LOW,t||.003,zm.living.floor);noseLED(f,t,RISE,1)}
+ if(LIBS===1)for(const[x,top]of NR>1?[[X(979),-RISE],[X(1000),0]]:[[X(979)-T/2,0]])noseLED(line(x,Z(700)-.02,x,Z(628)+.02),top)}
 
 /* ground with a hole over the lower courtyard */
 let ground;{const cq=RECTS.find(q=>q.room.n==='Courtyard'),sh=new THREE.Shape([new THREE.Vector2(-40,-40),new THREE.Vector2(40,-40),new THREE.Vector2(40,40),new THREE.Vector2(-40,40)]);sh.holes.push(new THREE.Path([new THREE.Vector2(cq.x0,cq.z0),new THREE.Vector2(cq.x0,cq.z1),new THREE.Vector2(cq.x1,cq.z1),new THREE.Vector2(cq.x1,cq.z0)]));
@@ -719,9 +731,24 @@ function glass(ax,c,a,b,y0,y1,block){y1=Math.min(y1,WH);if(y1<=y0)return;const h
 if(block)cols.push(h?{x0:a,x1:b,z0:c-.05,z1:c+.05}:{x0:c-.05,x1:c+.05,z0:a,z1:b})}
 /* arches layer: px wall line + span; top = underside of what it sits under (beam soffit / door lintel) */
 const ARCHES=[
- {ax:'v',c:697,a:492,b:721,in:T/2,top:H-.45,spr:LOW+1.75,pier:.14,mat:()=>zm.living.paint}, /* living | dining, under the downstand beam */
- {ax:'h',c:492,a:815,b:975,top:LOW+LINTEL,spr:LOW+1.42,mat:()=>zm.living.paint}, /* dining | kitchen opening, under the 7 ft lintel */
+ {ax:'v',c:697,a:492,b:721,in:T/2,top:H-.45,full:H,spr:LOW+1.75,pier:.16,on:()=>ARCH}, /* living | dining: one wall from the arch up to the ceiling, the beam is inside it */
+ {ax:'h',c:492,a:815,b:979-T/2*S,top:H-.45,spr:LOW+1.75,fillB:975,on:()=>KIT===3}, /* dining | kitchen opening, raised to line up with the living-dining arch (Iris); it ends at the face of the wall that comes in beside it */
 ];
+const KITSQ={ax:'h',c:492,a:815,b:979-T/2*S,fillB:975}; /* flat (7 ft) or raised (up to the arch crown) kitchen entrance: same border, mitred corners */
+/* European border (Iris, 22 Dec): a moulded profile swept round the arch. u = outwards from the arch edge, w = out from the wall face; it also lines the inside of the arch */
+const ARCHP=[[-.01,-T/2],[-.01,.024],[.004,.032],[.018,.024],[.066,.024],[.066,.032],[.09,.036],[.104,.05],[.122,.05],[.13,.04],[.13,-.005]];
+function archTrim(L,rise,down,sq){/* local x along the opening, y up from the springing line, z = wall thickness */
+ const P=[],N=56;if(sq){const pos=[],uv=[],ix=[];for(const Q of[[[L,-down,1,0],[L,0,1,1]],[[L,0,1,1],[0,0,-1,1]],[[0,0,-1,1],[0,-down,-1,0]]])trimStrip(Q,pos,uv,ix);return trimGeo(pos,uv,ix)}
+ if(down)P.push([L,-down,1,0]);for(let i=0;i<=N;i++){const t=i/N*Math.PI,nx=Math.cos(t)/(L/2),ny=Math.sin(t)/rise,l=Math.hypot(nx,ny);P.push([L/2+Math.cos(t)*L/2,Math.sin(t)*rise,nx/l,ny/l])}if(down)P.push([0,-down,-1,0]);
+ const pos=[],uv=[],ix=[];trimStrip(P,pos,uv,ix);return trimGeo(pos,uv,ix)}
+function trimStrip(P,pos,uv,ix){let len=0;const ds=P.map((p,i)=>i?len+=Math.hypot(p[0]-P[i-1][0],p[1]-P[i-1][1]):0);
+ for(const sd of[-1,1])for(let k=0;k<ARCHP.length-1;k++){const b0=pos.length/3;
+  P.forEach((p,i)=>{for(const[u,w]of[ARCHP[k],ARCHP[k+1]]){pos.push(p[0]+p[2]*u,p[1]+p[3]*u,sd*(T/2+w));uv.push(ds[i],u+w)}});
+  for(let i=0;i<P.length-1;i++){const a=b0+i*2;if(sd>0)ix.push(a,a+1,a+2,a+1,a+3,a+2);else ix.push(a,a+2,a+1,a+1,a+2,a+3)}}}
+function trimGeo(pos,uv,ix){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();return g}
+/* tapered keystone, through the wall and proud of the border on both faces */
+function keystone(g,x,y){const wedge=(b,t,y0,y1,d)=>{const sh=new THREE.Shape([[-b,y0],[b,y0],[t,y1],[-t,y1]].map(p=>new THREE.Vector2(...p))),e=new THREE.ExtrudeGeometry(sh,{depth:d-.012,bevelEnabled:true,bevelSize:.006,bevelThickness:.006,bevelSegments:2});e.translate(0,0,-(d-.012)/2);const m=new THREE.Mesh(e,skirtMat);m.position.set(x,y,0);m.castShadow=m.receiveShadow=true;g.add(m)};
+ wedge(.05,.075,-.03,.165,T+.13);wedge(.028,.046,.005,.135,T+.15);B(g,.2,.03,T+.17,skirtMat,x,y+.168,0)}
 function buildWalls(){scene.remove(wallG);disposeTree(wallG);wallG=new THREE.Group();cols=[];scene.add(wallG);
  for(const[ax,lp,ap,bp,ops=[],o={}]of WALLS){if(o.cut&&WH>H)continue;const cv2=ax==='h'?X:Z,c=(ax==='h'?Z:X)(lp),hh=o.h||H;let cur=cv2(ap)-T/2;const end=cv2(bp)+T/2;
   for(const p of [...ops].sort((p,q)=>p.a-q.a)){const a=cv2(p.a),b=cv2(p.b);seg(ax,c,cur,a,o.y0??WB,hh,true,o);
@@ -730,7 +757,7 @@ function buildWalls(){scene.remove(wallG);disposeTree(wallG);wallG=new THREE.Gro
    const court=lo===ROOMS.find(r=>r.n==='Courtyard').lv;
    const base=p.t==='w'?(court?COURT0:lo):p.t==='s'?lo:cut?lo:hi;
    const sill=p.t==='w'?(p.sill??.9):0,head=(cut?hi:base)+(p.head??LINTEL) /* 7 ft lintel everywhere unless a window says otherwise; over recessed steps the lintel stays 7 ft above the upper floor */;
-   const ar=p.arch?(b-a)/2:0;seg(ax,c,a,b,WB,base+sill,sill>.3,o);seg(ax,c,a,b,head+ar,hh,false,o);
+   const ar=p.arch?(b-a)/2:0;seg(ax,c,a,b,WB,base+sill-(sill?0:.004),sill>.3,o); /* thresholds 4 mm down, so they do not flicker against the floor */seg(ax,c,a,b,head+ar,hh,false,o);
    /* arched window: the wall above the lintel is two half-thickness panels with a semicircle cut, each painted for its own room */
    if(ar&&WH>head){const o2=.15+T/2;for(const sd of[-1,1]){const cc=c+sd*T/4,pm=ax==='h'?paintAt(m,c+sd*o2):paintAt(c+sd*o2,m);panel(ax,cc,a,b,head,head+ar,[[a,b,head,head,1]],T/2,pm)}
     win(ax,c,a,b,base+sill,head,true,2,3);cols.push(ax==='h'?{x0:a,x1:b,z0:c-.05,z1:c+.05}:{x0:c-.05,x1:c+.05,z0:a,z1:b})}
@@ -739,17 +766,25 @@ function buildWalls(){scene.remove(wallG);disposeTree(wallG);wallG=new THREE.Gro
  /* recessed library steps: the stretch of the patio-side wall beside the steps gets the light paint too (Iris) */
  for(const q of CUTS)if(q[0]>=979){const x0=X(q[0])+T/2,x1=X(q[2]),y1=Math.min(H,WH);B(wallG,x1-x0,y1-LOW,.006,zm.living.paint,(x0+x1)/2,LOW,Z(620)+T/2+.003)}
  /* downstand beam under the first-floor wall between the upper foyer and bedroom 2 (FF x697), across the living room from the foyer wall to the wall behind the dining hutch (Iris); 230 wide, 450 deep, same in every level view since the ceiling does not move */
- if(WH>=H){const bx=X(697),z0=Z(492)+T/2,z1=Z(721)-T/2,bd=.45,bm=B(wallG,T,bd,z1-z0,M('#f6f3ee',.95),bx,H-bd,(z0+z1)/2);bm.castShadow=true}
- /* arches (Iris, 19 Dec): semi-elliptical arch under the living-dining beam on slim piers, and one under the dining-kitchen lintel; each face painted for its own room; "Arches" layer */
- if(ARCH&&WH>=H)for(const q of ARCHES){const v=q.ax==='v',c=(v?X:Z)(q.c),a0=(v?Z:X)(q.a)+(q.in||0),b0=(v?Z:X)(q.b)-(q.in||0),pw=q.pier||0,a=a0+pw,b=b0-pw,L=b-a,top=q.top,spr=q.spr,rise=top-spr;
-  for(const sd of[-1,1]){const sh=new THREE.Shape();sh.moveTo(0,0);sh.lineTo(0,rise);sh.lineTo(L,rise);sh.lineTo(L,0);sh.absellipse(L/2,0,L/2,rise-.06,0,Math.PI,false);
-   const g=new THREE.ExtrudeGeometry(sh,{depth:T/2,bevelEnabled:false,curveSegments:40});g.translate(0,0,sd<0?-T/2:0);
-   const pm=v?paintAt(c+sd*(T/2+.15),(a+b)/2):paintAt((a+b)/2,c+sd*(T/2+.15)),m=new THREE.Mesh(g,pm);
-   if(v){m.rotation.y=-Math.PI/2;m.position.set(c,spr,a)}else m.position.set(a,spr,c);m.castShadow=m.receiveShadow=true;wallG.add(m)}
-  /* piers with a small capital at the springing line */
-  if(pw)for(const e of[a0+pw/2,b0-pw/2]){const px=v?c:e,pz=v?e:c,w=v?T+.04:pw,d=v?pw:T+.04;B(wallG,w,spr-LOW,d,q.mat(),px,LOW,pz);B(wallG,v?T+.08:pw+.04,.06,v?pw+.04:T+.08,q.mat(),px,spr-.06,pz)}
-  /* thin impost band where the arch springs off a plain jamb */
-  if(!pw)for(const e of[a0,b0]){const px=v?c:e,pz=v?e:c;B(wallG,v?T+.04:.03,.05,v?.03:T+.04,q.mat(),px,spr-.05,pz)}}
+ if(WH>=H&&!ARCH){const bx=X(697),z0=Z(492)+T/2,z1=Z(721)-T/2,bd=.45,bm=B(wallG,T,bd,z1-z0,M('#f6f3ee',.95),bx,H-bd,(z0+z1)/2);bm.castShadow=true}
+ /* arches (Iris, 19 and 22 Dec): semi-elliptical, with a moulded border, keystone and capitals; each wall face painted for its own room; "Arches" layer */
+ if(WH>=H)for(const q of ARCHES){if(!q.on())continue;const v=q.ax==='v',a0=(v?Z:X)(q.a)+(q.in||0),b0=(v?Z:X)(q.b)-(q.in||0),pw=q.pier||0,L=b0-a0-2*pw,W=b0-a0,rise=q.top-.06-q.spr,up=(q.full||q.top)-q.spr;
+  const c=(v?X:Z)(q.c),G=new THREE.Group();G.position.set(v?c:a0,q.spr,v?a0:c);if(v)G.rotation.y=-Math.PI/2;wallG.add(G); /* in G: x along the wall, y from the springing line, z through the wall */
+  for(const sd of[-1,1]){const sh=new THREE.Shape();sh.moveTo(0,0);sh.lineTo(0,up);sh.lineTo(W,up);sh.lineTo(W,0);sh.lineTo(pw+L,0);sh.absellipse(W/2,0,L/2,rise,0,Math.PI,false);sh.lineTo(0,0);
+   const g=new THREE.ExtrudeGeometry(sh,{depth:T/2,bevelEnabled:false,curveSegments:56});g.translate(0,0,sd<0?-T/2:0);
+   const m=new THREE.Mesh(g,v?paintAt(c-sd*(T/2+.15),(a0+b0)/2):paintAt((a0+b0)/2,c+sd*(T/2+.15)));m.castShadow=m.receiveShadow=true;G.add(m)}
+  const fl=LOW-q.spr,tr=new THREE.Mesh(archTrim(L,rise,pw?0:-fl),skirtMat);tr.position.x=pw;tr.castShadow=tr.receiveShadow=true;G.add(tr);keystone(G,W/2,rise);
+  if(q.fillB){const w=X(q.fillB)-b0;B(G,w,q.top-LOW,T-.002,zm.living.paint,W+w/2,fl,0)}
+  /* piers, or the moulded sides of the opening, with a stepped capital under the arch and a plinth at the floor */
+  const w=pw?pw+.01:.14,xs=[pw?w/2:.01-w/2,pw?W-w/2:W-.01+w/2],d=pw?T:T+.02;
+  for(const x of xs){if(pw)B(G,w,-fl,d,skirtMat,x,fl,0);
+   let y=0;for(const[h,p]of[[.034,.056],[.02,.04],[.02,.026],[.05,.008],[.018,.022]]){y-=h;const e=Math.max(p,pw?0:.03+p*.55);B(G,w+2*p,h,T+2*e,skirtMat,x,y,0)}
+   B(G,w+.05,.14,T+(pw?.05:.11),skirtMat,x,fl,0);B(G,w+.026,.03,T+(pw?.026:.1),skirtMat,x,fl+.14,0)}}
+ if(WH>=H&&KIT<3){const q=KITSQ,y=KIT===1?LOW+LINTEL:H-.45,a0=X(q.a),L=X(q.b)-a0,G=new THREE.Group(),d=y-LOW;G.position.set(a0,y,Z(q.c));wallG.add(G);
+  const tr=new THREE.Mesh(archTrim(L,0,d,1),skirtMat);tr.castShadow=tr.receiveShadow=true;G.add(tr);const w=X(q.fillB)-a0-L;B(G,w,d,T-.002,zm.living.paint,L+w/2,-d,0);
+  /* cornice shelf over the head, plinth blocks at the floor */
+  B(G,L+.3,.05,T+.03,skirtMat,L/2,.13,0);B(G,L+.36,.022,T+.13,skirtMat,L/2,.18,0);B(G,L+.42,.03,T+.18,skirtMat,L/2,.202,0);
+  for(const x of[-.06,L+.06]){B(G,.19,.14,T+.11,skirtMat,x,-d,0);B(G,.166,.03,T+.1,skirtMat,x,.14-d,0)}}
  /* curved stair wall */
  /* one wall from the living room up to the stair tower's eave: same thickness and finishes inside and out on both floors (Iris) */
  const dTop=WH>H?FL+FH:FLV?FL+1.2:Math.min(H,WH);
@@ -1296,7 +1331,7 @@ function updateUI(){
  const sel=$('sel');if(selItem){const it=selItem,b=BUILD[it.k],s=st.it[KEY(it)];sel.hidden=false;
   sel.innerHTML=`<div class="top"><h2>${esc(it.n)}</h2><button class="x" data-act="close" aria-label="Close">×</button></div>${b.st.length>1?`<h3>Style</h3><div class="chips">${b.st.map((n,i)=>`<button class="pill" data-act="istyle" data-i="${i}" aria-pressed="${i===s.s}">${esc(n)}</button>`).join('')}</div>`:''}${it.cs?`<h3>${it.cs==='pot'?'Pot':'Colour'} · ${esc(SETS[it.cs][s.c][0])}</h3><div class="chips">${SETS[it.cs].map((P,i)=>chip('icol',i,i===s.c,P[1],P[0])).join('')}</div>`:'<p class="cur">Cabinet and counter colours are under Kitchen and utility.</p>'}${placeHTML(it)}`}
  else sel.hidden=true;
- $('layoutSec').innerHTML=layoutHTML()}
+ $('layoutSec').innerHTML=layoutHTML();renderRooms()}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act,i=+t.dataset.i,z=t.dataset.z;
  if(a==='look'){st=lookState(i);buildAll();toast(LOOKS[i].n)}
  else if(a==='floor'){st.z[z][0]=i;applyFinishes();updateUI();saveHash()}
@@ -1477,7 +1512,7 @@ function roomOf(it){const w=itemXZ(it),r=it.fl?ffRoomAt(w.x,w.z):roomAt(w.x,w.z)
 function rotSel(deg){const L=mv(selItem);L.r=nr((L.r||0)+deg);afterMove(L);updateUI()}
 function nudgeSel(k){/* screen-relative: up, right, down, left, snapped to the plan axes */const L=mv(selItem),f=new THREE.Vector3();cam.getWorldDirection(f);if(Math.hypot(f.x,f.z)<.2)f.set(0,1,0).applyQuaternion(cam.quaternion);f.y=0;
  const ax=Math.abs(f.x)>Math.abs(f.z)?[Math.sign(f.x),0]:[0,Math.sign(f.z)],d=[[ax[0],ax[1]],[-ax[1],ax[0]],[-ax[0],-ax[1]],[ax[1],-ax[0]]][k],w=itemXZ(L),p=toPx(L,w.x+d[0]*.15,w.z+d[1]*.15);L.x=p.x;L.y=p.y;afterMove(L);updateUI()}
-function hideSel(){const L=mv(selItem);L.uh=1;for(const it of[L,...followers(L)])buildItem(it);setSel(null);updateUI();saveHash();toast(`${L.n} hidden. Bring it back from More.`)}
+function hideSel(){const L=mv(selItem);L.uh=1;for(const it of[L,...followers(L)])buildItem(it);setSel(null);updateUI();saveHash();toast(`${L.n} hidden. Undo, or switch it back on in Layers.`)}
 /* undo: every change to the layout ends in saveHash, so the steps are noted there; changes made in one go count as one step */
 const undoL=[];let lastL=null,noting=false;
 function layBtns(){$('undoB').disabled=!undoL.length;$('resetB').disabled=!encL()}
@@ -1493,6 +1528,20 @@ function placeHTML(it){const L=mv(it),fol=L!==it?`<p class="cur">Moves with ${es
  <p class="cur">Arrows nudge 15 cm.</p>
  <div class="irow">${PLN.map((n,i)=>`<button class="pill" data-act="plinth" data-i="${i}" aria-pressed="${(L.pl||0)===i}">${n}</button>`).join('')}</div>
  <div class="irow"><button class="pill" data-act="hidep">Hide</button>${isMoved(L)?'<button class="pill" data-act="reset1">Back to plan</button>':''}</div>`}
+/* Layers, room by room (Iris, 22 Dec): the room's own building choices, then a switch for every piece of furniture in it, so anything hidden can be switched back on */
+const ROPEN=new Set(['Living room','Dining']);
+const lvSeg=(k,cur,o)=>`<div class="seg" role="group">${o.map(([v,n])=>`<button class="b" style="min-width:80px" data-lv="${k}" data-v="${v}" aria-pressed="${v===cur}">${n}</button>`).join('')}</div>`;
+const RCTL={'Living room':()=>`<button class="fr all" data-lv="a" aria-pressed="${ARCH}"><span>Arch to the dining room</span><span class="sw"></span></button><h3>Foyer stairs</h3>${lvSeg('s',STY===2?3:STY,[[3,'Arched'],[1,'Recessed']])}`,
+ 'Dining':()=>`<h3>Library stairs</h3>${lvSeg('l',LIBS,[[2,'Arched'],[1,'Recessed']])}<h3>Kitchen entrance</h3>${lvSeg('k',KIT,[[1,'Flat'],[2,'Raised'],[3,'Arched']])}`};
+const listed=()=>ITEMS.filter(t=>mv(t)===t&&!t.hide&&t.id!=='person'&&(!t.idea||LOOKS[st.th].idea));
+/* same-named pieces in a list get a number */
+const numbered=L=>{const N=t=>t.ln||t.n,n={},k={};for(const t of L)n[N(t)]=(n[N(t)]||0)+1;return L.map(t=>[t,n[N(t)]>1?`${N(t)} ${k[N(t)]=(k[N(t)]||0)+1}`:N(t)])};
+function renderRooms(){const el=$('roomSec');if(!el)return;const L=listed(),by={};for(const t of L)(by[roomOf(t)]??=[]).push(t);
+ const names=[...new Set(['Living room','Dining',...ALLR.map(r=>r.n.trim()),...Object.keys(by)])].filter(n=>by[n]||RCTL[n]);
+ el.innerHTML=names.map(n=>{const P=by[n]||[],on=P.filter(t=>!t.uh).length;return`<details class="rl" data-r="${esc(n)}" ${ROPEN.has(n)?'open':''}><summary>${esc(n==='outside'?'Outside':n)}</summary>${RCTL[n]?RCTL[n]():''}${P.length?`<h3>Furniture</h3><button class="fr all" data-act="togroom" data-id="${esc(n)}" aria-pressed="${on>0}"><span>All in this room · ${on} of ${P.length} shown</span><span class="sw"></span></button>${numbered(P).map(([t,m])=>`<button class="fr" data-act="tog" data-id="${t.id}" aria-pressed="${!t.uh}"><span>${esc(m)}</span><span class="sw"></span></button>`).join('')}`:''}</details>`}).join('');
+ for(const d of el.children)d.ontoggle=()=>ROPEN[d.open?'add':'delete'](d.dataset.r);
+ const H=L.filter(t=>t.uh);$('hidSec').innerHTML=H.length?`<div class="sec"><h2>Hidden furniture · ${H.length}</h2><div class="hidlist">${numbered(H).map(([t,m])=>`<div><span>${esc(m)} · ${esc(roomOf(t))}</span><button class="pill" data-act="tog" data-id="${t.id}">Show</button></div>`).join('')}</div><div class="irow"><button class="pill" data-act="showall">Show all</button></div></div>`:''}
+function setHidden(L,h){for(const t of L)t.uh=h?1:0;for(const t of L)for(const it of[t,...followers(t)])if(it===t||!it.free)buildItem(it);if(h&&selItem&&isHidden(selItem))setSel(null);if(!h&&!furnG.visible){furnG.visible=true;syncLayers()}saveHash();updateUI()}
 function layoutHTML(){const L=ITEMS.filter(t=>mv(t)===t&&!t.hide),md=L.filter(isMoved),hd=L.filter(t=>t.uh);
  return`<h3>Furniture layout</h3><p class="cur">${md.length||hd.length?`${md.length} moved, ${hd.length} hidden. Saved in this browser and in the share link.`:'Everything is where the plan puts it. Press and hold any piece, then drag it.'}</p>
  ${hd.length?`<div class="hidlist">${hd.map(t=>`<div><span>${esc(t.n)}</span><button class="pill" data-act="restore" data-id="${esc(t.id)}">Show</button></div>`).join('')}</div>`:''}
@@ -1501,6 +1550,9 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(
  if(a==='rot'&&selItem)rotSel(i);else if(a==='nudge'&&selItem)nudgeSel(i);
  else if(a==='plinth'&&selItem){const L=mv(selItem);L.pl=i;afterMove(L);updateUI()}
  else if(a==='hidep'&&selItem)hideSel();else if(a==='reset1'&&selItem){resetPiece(mv(selItem));setSel(selItem);updateUI()}
+ else if(a==='tog'){const T=ITEMS.find(x=>x.id===t.dataset.id);if(T){setHidden([T],!T.uh);toast(`${T.n} ${T.uh?'hidden':'is back'}.`)}}
+ else if(a==='togroom'){const L=listed().filter(x=>roomOf(x)===t.dataset.id),h=L.some(x=>!x.uh);setHidden(L,h);toast(`${t.dataset.id} furniture ${h?'hidden':'is back'}.`)}
+ else if(a==='showall'){const L=listed().filter(x=>x.uh);setHidden(L,false);toast('All hidden furniture is back.')}
  else if(a==='restore'){const L=ITEMS.find(x=>x.id===t.dataset.id);if(L){L.uh=0;for(const it of[L,...followers(L)])buildItem(it);saveHash();updateUI();toast(`${L.n} is back.`)}}
  else if(a==='resetAll')resetAllPieces()});
 addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&mode!=='walk'&&!photo&&!measuring&&!/SELECT|TEXTAREA|INPUT/.test(e.target.tagName)){e.preventDefault();undoLayout();return}
@@ -1553,21 +1605,26 @@ st=fromHash||saved||lookState(LOOKS.findIndex(l=>l.def));
 if(innerWidth<innerHeight)cam.position.set(13,22,21);else cam.position.set(9,13,14);orbit.target.set(0,0,0);
 buildWalls();buildAll();
 /* level views: switching rebuilds the house, so the page reloads with the new flags and keeps the camera */
-{const fl={d:DROP,s:STY},go=n=>{const q=({15:'1',35:'4'}[n.d]||'')+(ARCH?'':'n')+(['e','h',''][n.s-1]),L=encL();
-   try{sessionStorage.setItem('aluva-cam',JSON.stringify({p:cam.position.toArray(),t:orbit.target.toArray(),m:mode}))}catch(e){}
-   history.replaceState(null,'',location.pathname+location.search+'#l'+encS(st)+(L?'_'+L:'')+(q?'~'+q:''));location.reload()};
- for(const b of document.querySelectorAll('[data-step]')){const v=+b.dataset.step;b.setAttribute('aria-pressed',String(v===STY));b.onclick=()=>{if(v!==STY)go({...fl,s:v})}}
- for(const b of document.querySelectorAll('[data-drop]')){const d=+b.dataset.drop;b.setAttribute('aria-pressed',String(d===DROP));b.onclick=()=>{if(d!==DROP)go({...fl,d})}}
- $('levNote').textContent=(NR<2?'A 15 cm drop is a single step, so each option shows one: a straight edge inside the wall, an arc across the wall line, or an arc out in the living room. ':'The library steps stay recessed in every option, with the door at the top of them. ')+`${NR} ${NR>1?'risers':'riser'} of ${+(RISE*100).toFixed(1)} cm, about ${(H-LOW).toFixed(2)} m floor to ceiling in the sunken rooms. The garden stays where it is.`;
- let c=null;try{c=JSON.parse(sessionStorage.getItem('aluva-cam')||'null');sessionStorage.removeItem('aluva-cam')}catch(e){}
- if(c&&c.m!=='walk'){cam.position.fromArray(c.p);orbit.target.fromArray(c.t);orbit.update()}
- if(/[41i3he]/.test(LVQ)){saveHash();setTimeout(()=>toast(['Recessed steps','Arched steps, one in and one out','Arched steps with planters'][STY-1]+' · '+DROP+' cm drop'),600)}}
-/* layers panel: switches mirror the top-bar Walls / 1st floor buttons; arches and furniture switch in place */
+/* steps and floor drop are built into the house, so these choices reload the page; the view, walls, floor and open panel come back as they were */
+function goLv(o){const L=encL(),q=lvFlags(o);
+ try{sessionStorage.setItem('aluva-cam',JSON.stringify({p:cam.position.toArray(),t:orbit.target.toArray(),m:mode,w:$('tWalls').getAttribute('aria-pressed')==='true',f:FLV,h:!furnG.visible,k:mode==='walk'?[pos.x,pos.z,yaw,pitch,wl]:0,o:PANEL.dataset.view==='layers'&&sheetOpen()?[...ROPEN]:0,y:PANEL.scrollTop,u:undoL.slice(-20)}))}catch(e){}
+ history.replaceState(null,'',location.pathname+location.search+'#l'+encS(st)+(L?'_'+L:'')+(q?'~'+q:''));location.reload()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-lv]');if(!b)return;const k=b.dataset.lv,v=+b.dataset.v;
+ if(k==='a'||k==='k'){if(k==='a')ARCH=!ARCH;else KIT=v;LVQ=lvFlags();buildWalls();saveHash();renderRooms();toast((k==='a'?(ARCH?'Living room arch on':'Living room arch off'):['Flat kitchen entrance, 7 ft','Raised kitchen entrance','Arched kitchen entrance'][KIT-1])+(WH>=H?'':'. Walk through to see it.'));return}
+ if({d:DROP,s:STY===2?3:STY,l:LIBS}[k]!==v)goLv({[k]:v})});
+$('levNote').textContent=`Living, dining, kitchen and bedroom sit ${DROP} cm below the foyer and library: ${NR} ${NR>1?'steps':'step'} of ${+(RISE*100).toFixed(1)} cm, about ${(H-LOW).toFixed(2)} m floor to ceiling.`;
+for(const b of document.querySelectorAll('[data-lv=d]'))b.setAttribute('aria-pressed',String(+b.dataset.v===DROP));
+{let c=null;try{c=JSON.parse(sessionStorage.getItem('aluva-cam')||'null');sessionStorage.removeItem('aluva-cam')}catch(e){}
+ if(c){if(c.w)$('tWalls').setAttribute('aria-pressed','true');furnG.visible=!c.h;if(c.u)undoL.push(...c.u);
+  if(c.m==='walk'&&c.k){setMode.told=1;setMode('walk');pos.set(c.k[0],0,c.k[1]);yaw=c.k[2];pitch=c.k[3];wl=c.k[4];eye.y=walkY()+1.6;syncUp()}
+  else{setMode(c.m==='top'?'top':'orbit');if(c.f)setFloor(1,true);if(c.w||c.f)buildWalls();cam.position.fromArray(c.p);orbit.target.fromArray(c.t);orbit.update()}
+  if(c.o){for(const n of c.o)ROPEN.add(n);renderRooms();openSheet('layers');PANEL.scrollTop=c.y||0}}
+ if(LVQ)saveHash()}
+/* layers panel: whole-house switches mirror the top-bar Walls / 1st floor buttons */
 function syncLayers(){const P=(k,v)=>{const b=document.querySelector(`[data-layer=${k}]`);if(b)b.setAttribute('aria-pressed',String(!!v))};
- P('arch',ARCH);P('walls',$('tWalls').getAttribute('aria-pressed')==='true');P('ff',$('mUp').getAttribute('aria-pressed')==='true');P('furn',furnG.visible);P('person',PERSON)}
+ P('walls',$('tWalls').getAttribute('aria-pressed')==='true');P('ff',$('mUp').getAttribute('aria-pressed')==='true');P('furn',furnG.visible);P('person',PERSON);renderRooms()}
 for(const b of document.querySelectorAll('[data-layer]'))b.onclick=()=>{const k=b.dataset.layer;
- if(k==='arch'){ARCH=!ARCH;LVQ=LVQ.replace(/n/g,'')+(ARCH?'':'n');buildWalls();saveHash();toast(ARCH?(WH>=H?'Arches on':'Arches on. Turn on full-height walls or walk through to see them.'):'Arches off')}
- else if(k==='walls'){$('tWalls').click()}else if(k==='ff'){$('mUp').click()}
+ if(k==='walls'){$('tWalls').click()}else if(k==='ff'){$('mUp').click()}
  else if(k==='furn'){furnG.visible=!furnG.visible}
  else if(k==='person'){PERSON=!PERSON;const it=ITEMS.find(i=>i.id==='person');if(it.obj)it.obj.visible=PERSON;try{localStorage.setItem('aluva-person',PERSON?'1':'0')}catch(e){};if(PERSON)toast('Drag the person anywhere to compare heights')}
  syncLayers()};

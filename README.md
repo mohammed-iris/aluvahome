@@ -7,7 +7,7 @@ An interactive 3D model of the ground floor, traced from the architect's furnitu
 - **Restyle**: click a piece of furniture to change its style and colour, or a floor/wall to change that room's finishes. "Look" applies a whole-house preset.
 - **Walk upstairs**: in Walk, go to the foot of the curved stair in the living room and keep walking; you climb to the upper foyer and can walk into the first-floor rooms. Rooms lists first-floor rooms too, and the "1st floor" button hops between floors while walking.
 - **Measure** (or press M): click two points on floors, walls or furniture for a dimension in metres and feet/inches. Shift keeps the second point level. Undo, Clear all, Done.
-- **Move furniture**: press and hold a piece (or click it first), then drag it. Dining chairs and bar stools move one by one, and travel with their table. In Top view pieces drag straight away. Undo (Ctrl+Z) and Reset layout sit under the title. The item panel also rotates 15°/45°, nudges 15 cm, raises it on a 10 or 15 cm plinth, hides it, or puts it back. R rotates, Delete hides. Hidden pieces and "Reset all to the plan" are under More.
+- **Move furniture**: press and hold a piece (or click it first), then drag it. Dining chairs and bar stools move one by one, and travel with their table. In Top view pieces drag straight away. Undo (Ctrl+Z) and Reset layout sit under the title. The item panel also rotates 15°/45°, nudges 15 cm, raises it on a 10 or 15 cm plinth, hides it, or puts it back. R rotates, Delete hides. Every piece has a switch under Layers, grouped by room, so hidden furniture can be shown again there.
 - **Copy link** gives a link that opens with exactly the look and furniture layout you set up (layout is also kept in the browser).
 
 ## Editing
