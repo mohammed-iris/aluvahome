@@ -188,7 +188,7 @@ body.canGrab canvas#c{cursor:grab}
    <button class="row-b" data-layer="ff" aria-pressed="false">First floor <span class="sw"></span></button>
    <button class="row-b" data-layer="furn" aria-pressed="true">Furniture <span class="sw"></span></button>
    <button class="row-b" data-layer="person" aria-pressed="true">Person · 5 ft 10 in <span class="sw"></span></button>
-   <p class="note">Arches sit under the living–dining beam and under the dining–kitchen lintel. They show when the walls are full height or when you walk through.</p></div>
+   <p class="note">Arches with a moulded border sit between living and dining and between dining and kitchen. They show when the walls are full height or when you walk through.</p></div>
   <div class="sec" id="levSec"><h2>Floor levels</h2><p class="note" style="margin-top:0">These rebuild the house, so the page reloads.</p>
    <p class="note" style="margin:10px 0 0">Foyer steps, all with LED strips</p>
    <div class="seg" id="stepSeg" role="group" aria-label="Foyer steps"><button class="b" style="flex-basis:100%" data-step="1" aria-pressed="false">Recessed</button><button class="b" style="flex-basis:100%" data-step="2" aria-pressed="false">Arched · one inside, one outside</button><button class="b" style="flex-basis:100%" data-step="3" aria-pressed="false">Arched · both outside, with planters</button></div>
@@ -291,7 +291,7 @@ const WALLS=[
  ['v',990,118,127],['h',118,990,1153,[{t:'w',a:1035,b:1086,sill:2.55,head:2.85}]],
  ['h',296,339,486],
  ['h',406,486,760,[{t:'d',a:690,b:750,sw:1}]] /* bedroom door opens into the bedroom (Iris) */,
- ['h',492,688,979,[{t:'o',a:815,b:975}]],
+ ['h',492,688,979,[{t:'o',a:815,b:975,get head(){return ARCH?H-.45-LOW:LINTEL}}]],
  ['h',397,979,1300],
  ['h',258,1153,1310,[{t:'d',a:1232,b:1290}]],
  /* back landing is open: no walls on its north and east sides */
@@ -719,9 +719,21 @@ function glass(ax,c,a,b,y0,y1,block){y1=Math.min(y1,WH);if(y1<=y0)return;const h
 if(block)cols.push(h?{x0:a,x1:b,z0:c-.05,z1:c+.05}:{x0:c-.05,x1:c+.05,z0:a,z1:b})}
 /* arches layer: px wall line + span; top = underside of what it sits under (beam soffit / door lintel) */
 const ARCHES=[
- {ax:'v',c:697,a:492,b:721,in:T/2,top:H-.45,spr:LOW+1.75,pier:.14,mat:()=>zm.living.paint}, /* living | dining, under the downstand beam */
- {ax:'h',c:492,a:815,b:975,top:LOW+LINTEL,spr:LOW+1.42,mat:()=>zm.living.paint}, /* dining | kitchen opening, under the 7 ft lintel */
+ {ax:'v',c:697,a:492,b:721,in:T/2,top:H-.45,full:H,spr:LOW+1.75,pier:.16}, /* living | dining: one wall from the arch up to the ceiling, the beam is inside it */
+ {ax:'h',c:492,a:815,b:979-T/2*S,top:H-.45,spr:LOW+1.75,fillB:975}, /* dining | kitchen opening, raised to line up with the living-dining arch (Iris; 7 ft lintel only when arches are off); it ends at the face of the wall that comes in beside it */
 ];
+/* European border (Iris, 22 Dec): a moulded profile swept round the arch. u = outwards from the arch edge, w = out from the wall face; it also lines the inside of the arch */
+const ARCHP=[[-.01,-T/2],[-.01,.024],[.004,.032],[.018,.024],[.066,.024],[.066,.032],[.09,.036],[.104,.05],[.122,.05],[.13,.04],[.13,-.005]];
+function archTrim(L,rise,down){/* local x along the opening, y up from the springing line, z = wall thickness */
+ const P=[],N=56;if(down)P.push([L,-down,1,0]);for(let i=0;i<=N;i++){const t=i/N*Math.PI,nx=Math.cos(t)/(L/2),ny=Math.sin(t)/rise,l=Math.hypot(nx,ny);P.push([L/2+Math.cos(t)*L/2,Math.sin(t)*rise,nx/l,ny/l])}if(down)P.push([0,-down,-1,0]);
+ const pos=[],uv=[],ix=[];let len=0;const ds=P.map((p,i)=>i?len+=Math.hypot(p[0]-P[i-1][0],p[1]-P[i-1][1]):0);
+ for(const sd of[-1,1])for(let k=0;k<ARCHP.length-1;k++){const b0=pos.length/3;
+  P.forEach((p,i)=>{for(const[u,w]of[ARCHP[k],ARCHP[k+1]]){pos.push(p[0]+p[2]*u,p[1]+p[3]*u,sd*(T/2+w));uv.push(ds[i],u+w)}});
+  for(let i=0;i<P.length-1;i++){const a=b0+i*2;if(sd>0)ix.push(a,a+1,a+2,a+1,a+3,a+2);else ix.push(a,a+2,a+1,a+1,a+2,a+3)}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();return g}
+/* tapered keystone, through the wall and proud of the border on both faces */
+function keystone(g,x,y){const wedge=(b,t,y0,y1,d)=>{const sh=new THREE.Shape([[-b,y0],[b,y0],[t,y1],[-t,y1]].map(p=>new THREE.Vector2(...p))),e=new THREE.ExtrudeGeometry(sh,{depth:d-.012,bevelEnabled:true,bevelSize:.006,bevelThickness:.006,bevelSegments:2});e.translate(0,0,-(d-.012)/2);const m=new THREE.Mesh(e,skirtMat);m.position.set(x,y,0);m.castShadow=m.receiveShadow=true;g.add(m)};
+ wedge(.05,.075,-.03,.165,T+.13);wedge(.028,.046,.005,.135,T+.15);B(g,.2,.03,T+.17,skirtMat,x,y+.168,0)}
 function buildWalls(){scene.remove(wallG);disposeTree(wallG);wallG=new THREE.Group();cols=[];scene.add(wallG);
  for(const[ax,lp,ap,bp,ops=[],o={}]of WALLS){if(o.cut&&WH>H)continue;const cv2=ax==='h'?X:Z,c=(ax==='h'?Z:X)(lp),hh=o.h||H;let cur=cv2(ap)-T/2;const end=cv2(bp)+T/2;
   for(const p of [...ops].sort((p,q)=>p.a-q.a)){const a=cv2(p.a),b=cv2(p.b);seg(ax,c,cur,a,o.y0??WB,hh,true,o);
@@ -739,17 +751,20 @@ function buildWalls(){scene.remove(wallG);disposeTree(wallG);wallG=new THREE.Gro
  /* recessed library steps: the stretch of the patio-side wall beside the steps gets the light paint too (Iris) */
  for(const q of CUTS)if(q[0]>=979){const x0=X(q[0])+T/2,x1=X(q[2]),y1=Math.min(H,WH);B(wallG,x1-x0,y1-LOW,.006,zm.living.paint,(x0+x1)/2,LOW,Z(620)+T/2+.003)}
  /* downstand beam under the first-floor wall between the upper foyer and bedroom 2 (FF x697), across the living room from the foyer wall to the wall behind the dining hutch (Iris); 230 wide, 450 deep, same in every level view since the ceiling does not move */
- if(WH>=H){const bx=X(697),z0=Z(492)+T/2,z1=Z(721)-T/2,bd=.45,bm=B(wallG,T,bd,z1-z0,M('#f6f3ee',.95),bx,H-bd,(z0+z1)/2);bm.castShadow=true}
- /* arches (Iris, 19 Dec): semi-elliptical arch under the living-dining beam on slim piers, and one under the dining-kitchen lintel; each face painted for its own room; "Arches" layer */
- if(ARCH&&WH>=H)for(const q of ARCHES){const v=q.ax==='v',c=(v?X:Z)(q.c),a0=(v?Z:X)(q.a)+(q.in||0),b0=(v?Z:X)(q.b)-(q.in||0),pw=q.pier||0,a=a0+pw,b=b0-pw,L=b-a,top=q.top,spr=q.spr,rise=top-spr;
-  for(const sd of[-1,1]){const sh=new THREE.Shape();sh.moveTo(0,0);sh.lineTo(0,rise);sh.lineTo(L,rise);sh.lineTo(L,0);sh.absellipse(L/2,0,L/2,rise-.06,0,Math.PI,false);
-   const g=new THREE.ExtrudeGeometry(sh,{depth:T/2,bevelEnabled:false,curveSegments:40});g.translate(0,0,sd<0?-T/2:0);
-   const pm=v?paintAt(c+sd*(T/2+.15),(a+b)/2):paintAt((a+b)/2,c+sd*(T/2+.15)),m=new THREE.Mesh(g,pm);
-   if(v){m.rotation.y=-Math.PI/2;m.position.set(c,spr,a)}else m.position.set(a,spr,c);m.castShadow=m.receiveShadow=true;wallG.add(m)}
-  /* piers with a small capital at the springing line */
-  if(pw)for(const e of[a0+pw/2,b0-pw/2]){const px=v?c:e,pz=v?e:c,w=v?T+.04:pw,d=v?pw:T+.04;B(wallG,w,spr-LOW,d,q.mat(),px,LOW,pz);B(wallG,v?T+.08:pw+.04,.06,v?pw+.04:T+.08,q.mat(),px,spr-.06,pz)}
-  /* thin impost band where the arch springs off a plain jamb */
-  if(!pw)for(const e of[a0,b0]){const px=v?c:e,pz=v?e:c;B(wallG,v?T+.04:.03,.05,v?.03:T+.04,q.mat(),px,spr-.05,pz)}}
+ if(WH>=H&&!ARCH){const bx=X(697),z0=Z(492)+T/2,z1=Z(721)-T/2,bd=.45,bm=B(wallG,T,bd,z1-z0,M('#f6f3ee',.95),bx,H-bd,(z0+z1)/2);bm.castShadow=true}
+ /* arches (Iris, 19 and 22 Dec): semi-elliptical, with a moulded border, keystone and capitals; each wall face painted for its own room; "Arches" layer */
+ if(ARCH&&WH>=H)for(const q of ARCHES){const v=q.ax==='v',a0=(v?Z:X)(q.a)+(q.in||0),b0=(v?Z:X)(q.b)-(q.in||0),pw=q.pier||0,L=b0-a0-2*pw,W=b0-a0,rise=q.top-.06-q.spr,up=(q.full||q.top)-q.spr;
+  const c=(v?X:Z)(q.c),G=new THREE.Group();G.position.set(v?c:a0,q.spr,v?a0:c);if(v)G.rotation.y=-Math.PI/2;wallG.add(G); /* in G: x along the wall, y from the springing line, z through the wall */
+  for(const sd of[-1,1]){const sh=new THREE.Shape();sh.moveTo(0,0);sh.lineTo(0,up);sh.lineTo(W,up);sh.lineTo(W,0);sh.lineTo(pw+L,0);sh.absellipse(W/2,0,L/2,rise,0,Math.PI,false);sh.lineTo(0,0);
+   const g=new THREE.ExtrudeGeometry(sh,{depth:T/2,bevelEnabled:false,curveSegments:56});g.translate(0,0,sd<0?-T/2:0);
+   const m=new THREE.Mesh(g,v?paintAt(c-sd*(T/2+.15),(a0+b0)/2):paintAt((a0+b0)/2,c+sd*(T/2+.15)));m.castShadow=m.receiveShadow=true;G.add(m)}
+  const fl=LOW-q.spr,tr=new THREE.Mesh(archTrim(L,rise,pw?0:-fl),skirtMat);tr.position.x=pw;tr.castShadow=tr.receiveShadow=true;G.add(tr);keystone(G,W/2,rise);
+  if(q.fillB){const w=X(q.fillB)-b0;B(G,w,q.top-LOW,T-.002,zm.living.paint,W+w/2,fl,0)}
+  /* piers, or the moulded sides of the opening, with a stepped capital under the arch and a plinth at the floor */
+  const w=pw?pw+.01:.14,xs=[pw?w/2:.01-w/2,pw?W-w/2:W-.01+w/2],d=pw?T:T+.02;
+  for(const x of xs){if(pw)B(G,w,-fl,d,skirtMat,x,fl,0);
+   let y=0;for(const[h,p]of[[.034,.056],[.02,.04],[.02,.026],[.05,.008],[.018,.022]]){y-=h;const e=Math.max(p,pw?0:.03+p*.55);B(G,w+2*p,h,T+2*e,skirtMat,x,y,0)}
+   B(G,w+.05,.14,T+(pw?.05:.11),skirtMat,x,fl,0);B(G,w+.026,.03,T+(pw?.026:.1),skirtMat,x,fl+.14,0)}}
  /* curved stair wall */
  /* one wall from the living room up to the stair tower's eave: same thickness and finishes inside and out on both floors (Iris) */
  const dTop=WH>H?FL+FH:FLV?FL+1.2:Math.min(H,WH);
