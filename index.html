@@ -149,6 +149,14 @@ body.fdrag canvas#c{cursor:grabbing}
 .nudge{display:grid;grid-template-columns:repeat(3,40px);gap:4px;margin-top:6px}.nudge .pill{padding:0;min-height:38px;font-size:16px}
 .irow{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .hidlist{display:grid;gap:4px;margin:6px 0 2px}.hidlist div{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px}
+/* undo and reset for the furniture layout, under the title */
+#lay{position:fixed;left:14px;top:74px;display:flex;padding:4px;gap:2px;z-index:3;border-radius:999px;transition:opacity .35s}
+#lay .b{min-height:38px;border:0;border-radius:999px;padding:0 14px;font-size:13.5px}#lay .b:disabled{opacity:.4;cursor:default}
+body.idle #lay{opacity:0;pointer-events:none}body.walk #lay,body.photo #lay,body.touring #lay,body.measuring #lay{display:none}
+body.canGrab canvas#c{cursor:grab}
+@media (max-width:760px),(pointer:coarse) and (max-width:1000px){#lay{left:10px;top:calc(max(10px,env(safe-area-inset-top)) + 58px)}#lay .b{min-height:40px}}
+@media (max-width:600px){#lay{top:calc(max(10px,env(safe-area-inset-top)) + 114px)}}
+@media (prefers-reduced-motion:reduce){#lay{transition:none}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.8.3/build/index.module.js","three-gpu-pathtracer":"https://cdn.jsdelivr.net/npm/three-gpu-pathtracer@0.0.23/build/index.module.js"}}</script>
 </head>
@@ -160,6 +168,9 @@ body.fdrag canvas#c{cursor:grabbing}
 <div id="hint"></div>
 <div id="modes" class="card" role="group" aria-label="View">
  <button class="b" id="mOrbit" aria-pressed="true">3D</button><button class="b" id="mWalk" aria-pressed="false">Walk</button><button class="b" id="mTop" aria-pressed="false">Top</button><button class="b" id="mUp" aria-pressed="false" title="Show the first floor">1st floor</button><button class="b" id="tWalls" aria-pressed="false" title="Full-height walls">Walls</button>
+</div>
+<div id="lay" class="card" role="group" aria-label="Furniture layout">
+ <button class="b" id="undoB" disabled title="Undo the last furniture change (Ctrl+Z)">↶ Undo</button><button class="b" id="resetB" disabled title="Put all furniture back where the plan has it">Reset layout</button>
 </div>
 <aside id="panel" class="card" aria-label="Design panel" data-view="look">
  <div class="grab" aria-hidden="true"></div>
@@ -1244,7 +1255,7 @@ function buildItem(it){if(it.obj){furnG.remove(it.obj);disposeTree(it.obj);it.ob
   if(h===wh||(it.cs==='wood'&&h===ch))o.material=MW(m.color.getStyle());else if(h===fh||(it.cs==='fabric'&&h===ch&&it.k!=='rug'))o.material=MF(m.color.getStyle())});
  it.obj=g;placeObj(it);if(it.fl)g.visible=ffShown();if(it.id==='person')g.visible=PERSON;furnG.add(g)}
 function buildAll(){applyFinishes();for(const it of ITEMS)buildItem(it);updateUI();saveHash()}
-let ht;function saveHash(){clearTimeout(ht);ht=setTimeout(()=>{const L=encL();try{history.replaceState(null,'','#l'+encS(st)+(L?'_'+L:'')+(LVQ?'~'+LVQ:''))}catch(e){}try{localStorage.setItem('aluva-look',enc(st));localStorage.setItem('aluva-layout',L)}catch(e){}},300)}
+let ht;function saveHash(){noteLayout();clearTimeout(ht);ht=setTimeout(()=>{const L=encL();try{history.replaceState(null,'','#l'+encS(st)+(L?'_'+L:'')+(LVQ?'~'+LVQ:''))}catch(e){}try{localStorage.setItem('aluva-look',enc(st));localStorage.setItem('aluva-layout',L)}catch(e){}},300)}
 /* placement helpers */
 const fyInv=y=>111+(y-111)/1.024;
 const itemXZ=it=>({x:X(it.x),z:it.fl?Z(fy(it.y)):Z(it.y)});
@@ -1336,13 +1347,13 @@ let idleT,shutT;function wake(){document.body.classList.remove('idle');clearTime
 for(const ev of['pointermove','pointerdown','keydown','wheel'])addEventListener(ev,wake,{passive:true});wake();
 /* first-visit tips */
 const TOUCH=matchMedia('(pointer:coarse)').matches;document.body.classList.toggle('touch',TOUCH);
-function showCoach(){$('coachList').innerHTML=(TOUCH?['Drag with one finger to turn the house.','Pinch to zoom, drag with two fingers to move.','Double-tap a floor to walk in. Use the arrows to move.','Tap furniture, a floor or a wall to restyle it. Press and hold a piece, then drag, to move it.','Measure is a tape measure: tap two points.','Rooms takes you anywhere; Look changes the whole house.']:['Drag to turn the house, scroll to zoom.','Right-drag or Shift-drag to move the view.','Double-click a floor to walk in; W A S D to move.','Click furniture, a floor or a wall to restyle it. Press and hold a piece, then drag, to move it.','M or Measure: click two points to measure.','Rooms takes you anywhere; Look changes the whole house.']).map(t=>`<li>${esc(t)}</li>`).join('');$('coach').classList.add('on');wake()}
+function showCoach(){$('coachList').innerHTML=(TOUCH?['Drag with one finger to turn the house.','Pinch to zoom, drag with two fingers to move.','Double-tap a floor to walk in. Use the arrows to move.','Tap furniture, a floor or a wall to restyle it. Press and hold a piece, then drag, to move it; in Top view just drag it.','Measure is a tape measure: tap two points.','Rooms takes you anywhere; Look changes the whole house.']:['Drag to turn the house, scroll to zoom.','Right-drag or Shift-drag to move the view.','Double-click a floor to walk in; W A S D to move.','Click furniture, a floor or a wall to restyle it. Press and hold a piece, then drag, to move it; in Top view just drag it.','M or Measure: click two points to measure.','Rooms takes you anywhere; Look changes the whole house.']).map(t=>`<li>${esc(t)}</li>`).join('');$('coach').classList.add('on');wake()}
 $('coachOk').onclick=()=>{$('coach').classList.remove('on');try{localStorage.setItem('aluva-tips','1')}catch(e){}};
 $('help').onclick=showCoach;$('help2').onclick=()=>{closeSheet();showCoach()};
 try{if(!localStorage.getItem('aluva-tips'))setTimeout(showCoach,800)}catch(e){}
 
 /* selection highlight */
-let box=null;function setSel(it){selItem=it;if(box){scene.remove(box);disposeTree(box);box=null}if(it&&it.obj){const k=KEY(it);const grp=new THREE.Group();box=grp;for(const o of ITEMS)if(KEY(o)===k&&o.obj){const h=new THREE.BoxHelper(o.obj,0xb87333);if(o!==it){h.material.transparent=true;h.material.opacity=.25}grp.add(h)}scene.add(grp)}if(it){selZone=null;openSheet('item',it.n)}else if(PANEL.dataset.view==='item'&&sheetOpen()){PANEL.classList.remove('open')}}
+let box=null;function setSel(it,quiet){selItem=it;if(box){scene.remove(box);disposeTree(box);box=null}if(it&&it.obj){const k=KEY(it);const grp=new THREE.Group();box=grp;for(const o of ITEMS)if(KEY(o)===k&&o.obj){const h=new THREE.BoxHelper(o.obj,0xb87333);if(o!==it){h.material.transparent=true;h.material.opacity=.25}grp.add(h)}scene.add(grp)}if(it){selZone=null;if(!quiet)openSheet('item',it.n)}else if(PANEL.dataset.view==='item'&&sheetOpen()){PANEL.classList.remove('open')}}
 
 /* labels */
 const labEl=$('labels');let hoverRoom=null,hvT=0;const LAB=ROOMS.map(r=>{const q=r.r[0],s=document.createElement('span');s.textContent=r.n;labEl.appendChild(s);return{r,s,v:new THREE.Vector3((X(q[0])+X(q[2]))/2,.2,(Z(q[1])+Z(q[3]))/2)}});
@@ -1374,7 +1385,7 @@ const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();
 const shown=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true};
 function pick(e,objs){const r=cv.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,cam);return ray.intersectObjects(objs,true)}
 let lastTap=0;
-cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||drag||mode==='walk')return;const n=performance.now();if(n-hvT<90)return;hvT=n;const h=pick(e,[floorG])[0];hoverRoom=h?roomAt(h.point.x,h.point.z):null});
+cv.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse'||drag||mode==='walk')return;const n=performance.now();if(n-hvT<90)return;hvT=n;document.body.classList.toggle('canGrab',mode==='top'&&!measuring&&!!pieceAt(e));const h=pick(e,[floorG])[0];hoverRoom=h?roomAt(h.point.x,h.point.z):null});
 cv.addEventListener('pointerleave',()=>hoverRoom=null);
 cv.addEventListener('pointerup',e=>{if(!drag)return;const moved=Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy);drag=null;if(moved>6)return;
  if(measuring){measureClick(e);return}
@@ -1448,15 +1459,17 @@ function refreshBox(){if(box)for(const b of box.children)b.update&&b.update()}
 function afterMove(L){placeObj(L);if(L.free){L.own=1;setOff(L)}else syncFollowers(L);refreshBox();saveHash()}
 function rayPlane(e,y){const r=cv.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,cam);fplane.set(new THREE.Vector3(0,1,0),-y);return ray.ray.intersectPlane(fplane,fhit)}
 const pieceAt=e=>{const h=pick(e,[furnG,floorG,wallG,fixG]).find(x=>shown(x.object)&&x.object.material!==glassMat);return h&&h.object.userData.item||null};
-function startF(e,L){if(!L.obj)return false;const y=L.obj.position.y;if(!rayPlane(e,y))return false;orbit.enabled=false;
- fdrag={L,id:e.pointerId,dx:L.obj.position.x-fhit.x,dz:L.obj.position.z-fhit.z,y,sx:e.clientX,sy:e.clientY,moved:false};document.body.classList.add('fdrag');try{cv.setPointerCapture(e.pointerId)}catch(_){}return true}
+/* top = picked up in top view without selecting first: the camera controls keep the pointer until the piece really moves, so a tap or a pinch still works */
+function startF(e,L,top){if(!L.obj)return false;const y=L.obj.position.y;if(!rayPlane(e,y))return false;if(!top)orbit.enabled=false;
+ fdrag={L,top,id:e.pointerId,dx:L.obj.position.x-fhit.x,dz:L.obj.position.z-fhit.z,y,sx:e.clientX,sy:e.clientY,moved:false};if(!top){document.body.classList.add('fdrag');try{cv.setPointerCapture(e.pointerId)}catch(_){}}return true}
 let hold=null;const endHold=()=>{if(hold){clearTimeout(hold.t);hold=null}};
-addEventListener('pointerdown',e=>{endHold();if(e.target!==cv||measuring||mode==='walk'||photo||e.button>0||!e.isPrimary)return;
- const it=pieceAt(e);if(!it)return;if(selItem&&mv(selItem)===mv(it)){if(startF(e,mv(it))){e.stopPropagation();e.preventDefault()}return}
+addEventListener('pointerdown',e=>{endHold();if(fdrag&&fdrag.top&&!fdrag.moved)fdrag=null;if(e.target!==cv||measuring||mode==='walk'||photo||e.button>0||!e.isPrimary)return;
+ const it=pieceAt(e);if(!it)return;if(mode==='top'){startF(e,mv(it),it);return}if(selItem&&mv(selItem)===mv(it)){if(startF(e,mv(it))){e.stopPropagation();e.preventDefault()}return}
  hold={x:e.clientX,y:e.clientY,t:setTimeout(()=>{hold=null;drag=null;setSel(it);updateUI();if(startF(e,mv(it))&&navigator.vibrate)try{navigator.vibrate(12)}catch(_){}},320)}},true);
 addEventListener('pointermove',e=>{if(hold&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>6)endHold()},true);
 addEventListener('pointerup',endHold,true);addEventListener('pointercancel',endHold,true);
-addEventListener('pointermove',e=>{if(!fdrag||e.pointerId!==fdrag.id)return;if(!fdrag.moved&&Math.hypot(e.clientX-fdrag.sx,e.clientY-fdrag.sy)<4)return;fdrag.moved=true;if(!rayPlane(e,fdrag.y))return;
+addEventListener('pointermove',e=>{if(!fdrag||e.pointerId!==fdrag.id)return;if(!fdrag.moved&&Math.hypot(e.clientX-fdrag.sx,e.clientY-fdrag.sy)<(fdrag.top?7:4)){if(fdrag.top)e.stopPropagation();return}
+ if(!fdrag.moved&&fdrag.top){orbit.enabled=false;drag=null;document.body.classList.add('fdrag');if(sheetOpen())closeSheet();setSel(fdrag.top,true)}fdrag.moved=true;if(!rayPlane(e,fdrag.y))return;
  const sn=v=>Math.round(v*20)/20,L=fdrag.L,p=toPx(L,sn(fhit.x+fdrag.dx),sn(fhit.z+fdrag.dz));L.x=p.x;L.y=p.y;placeObj(L);if(!L.free)syncFollowers(L);refreshBox()},true);
 const endF=e=>{if(!fdrag||e.pointerId!==fdrag.id)return;const L=fdrag.L,m=fdrag.moved;fdrag=null;orbit.enabled=mode!=='walk';document.body.classList.remove('fdrag');if(m){afterMove(L);updateUI();toast(`Moved · ${roomOf(L)}`)}};
 addEventListener('pointerup',endF,true);addEventListener('pointercancel',endF,true);
@@ -1465,6 +1478,13 @@ function rotSel(deg){const L=mv(selItem);L.r=nr((L.r||0)+deg);afterMove(L);updat
 function nudgeSel(k){/* screen-relative: up, right, down, left, snapped to the plan axes */const L=mv(selItem),f=new THREE.Vector3();cam.getWorldDirection(f);if(Math.hypot(f.x,f.z)<.2)f.set(0,1,0).applyQuaternion(cam.quaternion);f.y=0;
  const ax=Math.abs(f.x)>Math.abs(f.z)?[Math.sign(f.x),0]:[0,Math.sign(f.z)],d=[[ax[0],ax[1]],[-ax[1],ax[0]],[-ax[0],-ax[1]],[ax[1],-ax[0]]][k],w=itemXZ(L),p=toPx(L,w.x+d[0]*.15,w.z+d[1]*.15);L.x=p.x;L.y=p.y;afterMove(L);updateUI()}
 function hideSel(){const L=mv(selItem);L.uh=1;for(const it of[L,...followers(L)])buildItem(it);setSel(null);updateUI();saveHash();toast(`${L.n} hidden. Bring it back from More.`)}
+/* undo: every change to the layout ends in saveHash, so the steps are noted there; changes made in one go count as one step */
+const undoL=[];let lastL=null,noting=false;
+function layBtns(){$('undoB').disabled=!undoL.length;$('resetB').disabled=!encL()}
+function noteLayout(){if(noting)return;noting=true;queueMicrotask(()=>{noting=false;const L=encL();if(lastL!==null&&L!==lastL){undoL.push(lastL);if(undoL.length>60)undoL.shift()}lastL=L;layBtns()})}
+function undoLayout(){if(fdrag||!undoL.length)return;const had=ITEMS.map(isHidden);lastL=undoL.pop();decL(lastL);ITEMS.forEach((it,i)=>{if(isHidden(it)!==had[i])buildItem(it);else placeObj(it)});setSel(null);updateUI();saveHash();toast('Last furniture change undone.')}
+function resetAllPieces(){for(const L of ITEMS)if(mv(L)===L&&(isMoved(L)||L.uh))resetPiece(L);setSel(null);updateUI();toast('Furniture is back where the plan puts it. Undo brings your layout back.')}
+$('undoB').onclick=undoLayout;$('resetB').onclick=resetAllPieces;
 function resetPiece(L){if(L.free){const was=L.uh;L.uh=L.pl=L.own=0;L.off={...L.off0};L.dr=L.dr0;syncFollowers(lead(L));if(was)buildItem(L);refreshBox();saveHash();return}L.x=L.d0.x;L.y=L.d0.y;L.r=L.d0.r;L.pl=0;const was=L.uh;L.uh=0;if(was)for(const it of[L,...followers(L)])buildItem(it);else afterMove(L);saveHash()}
 function placeHTML(it){const L=mv(it),fol=L!==it?`<p class="cur">Moves with ${esc(L.n)}.</p>`:it.free?`<p class="cur">Moves on its own, and travels with ${esc(lead(it).n)}.</p>`:'';
  return`<h3>Place${isMoved(L)?' · moved from the plan':''}</h3>${fol}<p class="cur">${TOUCH?'Drag':'Drag'} the piece to move it, or:</p>
@@ -1482,8 +1502,9 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(
  else if(a==='plinth'&&selItem){const L=mv(selItem);L.pl=i;afterMove(L);updateUI()}
  else if(a==='hidep'&&selItem)hideSel();else if(a==='reset1'&&selItem){resetPiece(mv(selItem));setSel(selItem);updateUI()}
  else if(a==='restore'){const L=ITEMS.find(x=>x.id===t.dataset.id);if(L){L.uh=0;for(const it of[L,...followers(L)])buildItem(it);saveHash();updateUI();toast(`${L.n} is back.`)}}
- else if(a==='resetAll'){for(const L of ITEMS)if(mv(L)===L&&(isMoved(L)||L.uh))resetPiece(L);setSel(null);updateUI();toast('Furniture is back where the plan puts it.')}});
-addEventListener('keydown',e=>{if(/SELECT|TEXTAREA|INPUT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey||photo)return;const k=e.key.toLowerCase();
+ else if(a==='resetAll')resetAllPieces()});
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&mode!=='walk'&&!photo&&!measuring&&!/SELECT|TEXTAREA|INPUT/.test(e.target.tagName)){e.preventDefault();undoLayout();return}
+ if(/SELECT|TEXTAREA|INPUT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey||photo)return;const k=e.key.toLowerCase();
  if(k==='m'){setMeasure(!measuring);return}
  if(measuring){if(e.key==='Escape')setMeasure(false);else if(e.key==='Backspace'||e.key==='Delete'){e.preventDefault();measUndo()}return}
  if(selItem&&mode!=='walk'){if(k==='r'){rotSel(e.shiftKey?-45:-15)}else if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();hideSel()}}});
