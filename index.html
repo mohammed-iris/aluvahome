@@ -179,9 +179,8 @@ body.fdrag canvas#c{cursor:grabbing}
    <button class="row-b" data-layer="person" aria-pressed="true">Person · 5 ft 10 in <span class="sw"></span></button>
    <p class="note">Arches sit under the living–dining beam and under the dining–kitchen lintel. They show when the walls are full height or when you walk through.</p></div>
   <div class="sec" id="levSec"><h2>Floor levels</h2><p class="note" style="margin-top:0">These rebuild the house, so the page reloads.</p>
-   <button class="row-b" data-lv="e" aria-pressed="false">Sculpted foyer entrance <small style="font-weight:400;opacity:.7">&nbsp;arch, flowing steps</small> <span class="sw" style="margin-left:auto"></span></button>
-   <button class="row-b" data-lv="h" aria-pressed="false">Foyer steps: two arcs <small style="font-weight:400;opacity:.7">&nbsp;one out, one recessed, LED</small> <span class="sw" style="margin-left:auto"></span></button>
-   <button class="row-b" data-lv="i" aria-pressed="false">Steps recessed into library <small style="font-weight:400;opacity:.7">&nbsp;and foyer when the sculpted entrance is off</small> <span class="sw" style="margin-left:auto"></span></button>
+   <p class="note" style="margin:10px 0 0">Foyer steps, all with LED strips</p>
+   <div class="seg" id="stepSeg" role="group" aria-label="Foyer steps"><button class="b" style="flex-basis:100%" data-step="1" aria-pressed="false">Recessed</button><button class="b" style="flex-basis:100%" data-step="2" aria-pressed="false">Arched · one inside, one outside</button><button class="b" style="flex-basis:100%" data-step="3" aria-pressed="false">Arched · both outside</button></div>
    <p class="note" style="margin:10px 0 0">Drop from the foyer and library down to living, dining, kitchen and bedroom</p>
    <div class="seg" id="dropSeg" role="group" aria-label="Floor drop"><button class="b" style="min-width:70px" data-drop="15" aria-pressed="false">15 cm</button><button class="b" style="min-width:70px" data-drop="30" aria-pressed="false">30 cm</button><button class="b" style="min-width:70px" data-drop="35" aria-pressed="false">35 cm</button></div>
    <p class="note" id="levNote"></p></div>
@@ -252,11 +251,12 @@ const ROOMS=[
  {n:'Courtyard',r:[[768,721,979,893]],z:'pond',v:[873,705,3.14],open:1},
  {n:'Back landing',r:[[1153,181,1310,258]],z:'outdoor',v:[1180,250,-2.3],open:1}, /* open landing outside the utility (Iris: not a store room), two steps down outward */
 ];
-/* level views (share-link suffix ~<flags>): 'i' = steps recessed into the foyer and library, 'r' = steps in the rooms; drop: none = 30 cm, '4' = 35 cm (was 45 cm until 22 Dec), '1' = 15 cm. Old links: 'i' / '3'.
+/* level views (share-link suffix ~<flags>): foyer steps (Iris, 22 Dec, only these three): none = recessed, 'h' = two arcs, one inside and one outside, 'o' = two arcs, both outside. Library steps are always recessed. Retired and ignored: 'r', 'e'. Drop: none = 30 cm, '4' = 35 cm (was 45 cm until 22 Dec), '1' = 15 cm. Old links: 'i' / '3'.
    The ceiling stays at H, so a raised sunken floor means a lower room. The garden ground stays where it is (GROUND). */
 let LVQ=(()=>{const m=location.hash.match(/~([a-z0-9]*)$/);if(m)try{history.replaceState(null,'',location.hash.slice(0,m.index)||location.pathname+location.search)}catch(e){}return m?m[1]:''})();
-const OLDQ=/[i3]/.test(LVQ),INSET=OLDQ?LVQ.includes('i'):!LVQ.includes('r'),DROP=OLDQ?(LVQ.includes('3')?30:35):LVQ.includes('1')?15:LVQ.includes('4')?35:30,GROUND=-.45; /* default (Iris, 13 Dec): steps recessed, 30 cm drop */
-let ARCH=!LVQ.includes('n'),HYB=LVQ.includes('h'),SCULPT=!HYB&&!LVQ.includes('e'); /* HYB (Iris, 19 Dec): foyer steps = one curved step out into the living room + the rest recessed, LED under each nose; replaces the sculpted entrance when on (~h) */ /* sculpted foyer entrance (Iris, 19 Dec reference photo): on unless ~e */ /* arches layer (Iris, 19 Dec): on unless the link says ~n */
+const OLDQ=/[i3]/.test(LVQ),DROP=OLDQ?(LVQ.includes('3')?30:35):LVQ.includes('1')?15:LVQ.includes('4')?35:30,GROUND=-.45; /* default: recessed, 30 cm drop */
+let ARCH=!LVQ.includes('n'); /* arches layer (Iris, 19 Dec): on unless the link says ~n */
+const STY=LVQ.includes('o')?3:LVQ.includes('h')?2:1;
 const LOW=-DROP/100,NR=Math.round(DROP/15),RISE=-LOW/NR, /* risers between the levels: 15 cm = 1, 30 cm = 2 x 15, 35 cm = 2 x 17.5 */
  SUNK=['Living room','Dining','Kitchen','Bedroom','Toilet','Utility','Powder room','Wash','Courtyard'];
 for(const r of ROOMS)r.lv=r.n==='Courtyard'?LOW-.3:r.n==='Powder room'?LOW-.1:r.n==='Back landing'?Math.min(LOW,GROUND+.15):SUNK.includes(r.n)?LOW:0; /* powder room 10 cm below the kitchen (kitchen layout drawing) */ /* courtyard is a further 30 cm below dining */
@@ -266,15 +266,9 @@ const COURT0=-.75; /* courtyard floor in the original 45 cm design: courtyard wi
 const POND=[768,764,979,893]; /* pond shrunk: the first 60 cm along the dining edge is the bay seat */
 /* rounded steps between levels: [x0,y0,x1,y1 px, top level m]; each lower slab is larger and sits under the one above */
 /* CUTS: px rects taken out of the upper floor (foyer, library) for recessed steps; the steps' openings then reach down to the lower floor */
-const CUTS=INSET&&NR>1?[[602,721,688,742],[979,628,1000,700]]:[];
-const STEPS=INSET?(NR>1?[
- /* recessed: one step inside the foyer and the library, living and dining floors run right up to the wall */
- [602,721,688,742,-RISE,.03],[979,628,1000,700,-RISE,.03],
-]:[]):NR>1?[
- /* rounded steps in the living and dining rooms, under a flush landing at the foyer */
- [578,679,712,721,-RISE],[585,700,705,721,0],
- [937,606,979,722,-RISE],
-]:[[585,700,705,721,0]]; /* 15 cm: a single riser, so only the foyer's flush landing */
+const CUTS=NR>1?[[979,628,1000,700]]:[];
+const STEPS=NR>1?[[979,628,1000,700,-RISE,.03]]:[]; /* library; the foyer's are added below by STY */
+if(STY===1&&NR>1){CUTS.push([602,721,688,742]);STEPS.push([602,721,688,742,-RISE,.03])}
 /* curved stair: centre, inner/outer radius (px) */
 const SC={x:480,y:565,ri:83,ro:152};
 
@@ -563,20 +557,16 @@ const E=(g,sx,sy,sz,m,x,y,z)=>{const me=new THREE.Mesh(new THREE.SphereGeometry(
 
 /* --- rooms lookup --- */
 const RECTS=[];for(const r of ROOMS)for(const q of r.r)RECTS.push({room:r,x0:X(q[0]),z0:Z(q[1]),x1:X(q[2]),z1:Z(q[3])});
-/* sculpted foyer entrance: foyer floor is not cut; organic steps flow into the living room instead (drawn by sculptSteps, rects here only give walking heights) */
-const EN={n:NR,xw:k=>X(602)-.2-.25*k,xe:X(688)-.02,zf:Z(721)-T/2-.03,zb:Z(721)+T/2,dE:k=>.12+.22*k,dM:k=>.3+.32*k,dW:k=>.25+.3*k};
-/* foyer steps layer (Iris, 22 Dec): both noses are plain circle arcs, same centre line and width. The lower one bows out of the wall face, the top one sits inside the wall thickness.
+/* arched foyer steps (Iris, 22 Dec): plain circle arcs, same centre line and width as the opening.
+   HYS: one entry per riser, bottom first: [chord line z, bow into the living room, top level]. Chord zb = inside the wall thickness, zf = wall face.
+   15 cm has one riser: recessed = straight edge inside the wall, one in/one out = arc straddling the wall line, both outside = arc in the living room.
    HYARC(chord z, bow): path from east to west */
-const HY={x0:X(602),x1:X(688)-.02,zf:Z(721)-T/2,zb:Z(721)+T/2,low:.34,up:.2};
+const HY={x0:X(602),x1:X(688)-.02,zf:Z(721)-T/2,zb:Z(721)+T/2};
+const HYS=STY===2?(NR>1?[[HY.zf,.34,-RISE],[HY.zb,.2,0]]:[[HY.zb,.34,0]]):STY===3?(NR>1?[[HY.zf,.54,-RISE],[HY.zf,.24,0]]:[[HY.zf,.34,0]]):[];
 const HYARC=(c,s)=>{const m=(HY.x0+HY.x1)/2,w=(HY.x1-HY.x0)/2,R=(w*w+s*s)/(2*s),a=Math.asin((s-R)/R),f=new THREE.Path();f.absarc(m,c-s+R,R,a,-Math.PI-a,true);return f};
-if(HYB){for(let i=CUTS.length;i--;)if(CUTS[i][0]<900)CUTS.splice(i,1);for(let i=STEPS.length;i--;)if(STEPS[i][0]<900)STEPS.splice(i,1);
- const pz=z=>z*S+OY;STEPS.push([602,pz(HY.zf-HY.low*.85),688,pz(HY.zb),LOW+RISE,0,1]);
- if(NR>1){CUTS.push([602,721,688,pz(HY.zb)]);STEPS.push([602,pz(HY.zb-HY.up*.8),688,pz(HY.zb)+.5,0,0,1])}}
-if(SCULPT){for(let i=CUTS.length;i--;)if(CUTS[i][0]<900)CUTS.splice(i,1);for(let i=STEPS.length;i--;)if(STEPS[i][0]<900)STEPS.splice(i,1);
- const px=x=>x*S+OX,pz=z=>z*S+OY;for(let k=0;k<EN.n;k++)STEPS.push([px(EN.xw(k)),pz(EN.zf-EN.dM(k)*.85),px(EN.xe),pz(EN.zb),-RISE*k,0,1]);
- WALLS.find(w=>w[0]==='h'&&w[1]===721&&w[2]===486)[4]=[{t:'o',a:602,b:688,head:H}]}
+{const pz=z=>z*S+OY;if(STY===2||STY===1&&NR<2)CUTS.push([602,721,688,pz(HY.zb)]);for(const[c,s,t]of HYS)STEPS.push([602,pz(c-s*.85),688,pz(HY.zb)+.5,t,0,1])}
 /* recessed steps: the library door moves to the top of the steps. Short walls run in along the steps to carry it, and it opens into the library (Iris) */
-if(INSET&&NR>1){const xe=1008,lw=WALLS.find(w=>w[0]==='v'&&w[1]===979&&w[2]===620);lw[4]=lw[4].map(o=>o.t==='d'&&o.a===628?{t:'o',a:628,b:700}:o);
+if(NR>1){const xe=1008,lw=WALLS.find(w=>w[0]==='v'&&w[1]===979&&w[2]===620);lw[4]=lw[4].map(o=>o.t==='d'&&o.a===628?{t:'o',a:628,b:700}:o);
  WALLS.push(['v',xe,620,708,[{t:'d',a:628,b:700,sw:1}]],['h',708,979,xe])}
 const SCm={x:X(SC.x),z:Z(SC.y),ri:SC.ri/S,ro:SC.ro/S};
 const LIV=ROOMS[0];
@@ -606,26 +596,18 @@ const ledMat=new THREE.MeshStandardMaterial({color:'#ffd9a0',emissive:'#ffb866',
 const ledTube=(pts,g,r=.007)=>{const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),Math.max(8,pts.length*2),r,6,false),ledMat);g.add(m);return m};
 function oslab(sh,yb,yt,mat,g=floorG){const ge=new THREE.ExtrudeGeometry(sh,{depth:yt-yb-.015,bevelEnabled:true,bevelThickness:.015,bevelSize:.015,bevelSegments:4,curveSegments:24});ge.rotateX(Math.PI/2);const m=new THREE.Mesh(ge,mat);m.position.y=yt-.015;m.castShadow=m.receiveShadow=true;g.add(m);return m}
 /* LED strip under a curved nose (front path from east to west) plus a soft glow on the tread below */
-function noseLED(front,top,drop=RISE){const P=front.getSpacedPoints(60),o=[];for(let i=0;i<P.length;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)];let nx=b.y-a.y,nz=-(b.x-a.x);const l=Math.hypot(nx,nz)||1;o.push([nx/l,nz/l])}
+function noseLED(front,top,drop=RISE,taper=0){const P=front.getSpacedPoints(60),o=[];for(let i=0;i<P.length;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)];let nx=b.y-a.y,nz=-(b.x-a.x);const l=Math.hypot(nx,nz)||1;o.push([nx/l,nz/l])}
  const sg=o[30][1]>0?-1:1;ledTube(P.map((v,i)=>new THREE.Vector3(v.x+sg*o[i][0]*.02,top-.04,v.y+sg*o[i][1]*.02)),floorG,.01);
- const gl=new THREE.Shape();P.forEach((v,i)=>gl[i?'lineTo':'moveTo'](v.x+sg*o[i][0]*.02,v.y+sg*o[i][1]*.02));for(let i=P.length-1;i>=0;i--)gl.lineTo(P[i].x+sg*o[i][0]*.16,P[i].y+sg*o[i][1]*.16);
+ const gw=i=>taper?.02+.14*Math.sin(Math.PI*i/(P.length-1))**.7:.16,gl=new THREE.Shape();P.forEach((v,i)=>gl[i?'lineTo':'moveTo'](v.x+sg*o[i][0]*.02,v.y+sg*o[i][1]*.02));for(let i=P.length-1;i>=0;i--)gl.lineTo(P[i].x+sg*o[i][0]*gw(i),P[i].y+sg*o[i][1]*gw(i));
  const gm=new THREE.Mesh(new THREE.ShapeGeometry(gl),glowMat);gm.rotation.x=Math.PI/2;gm.position.y=top-drop+.004;gm.renderOrder=2;floorG.add(gm)}
-/* foyer steps layer: two arcs, LED under each nose (a 15 cm drop has only the lower one, level with the foyer) */
-if(HYB){const slab=(f,zBack,top)=>{const P=f.getPoints(48),sh=new THREE.Shape();sh.moveTo(HY.x1,zBack);for(const v of P)sh.lineTo(v.x,v.y);sh.lineTo(HY.x0,zBack);sh.lineTo(HY.x1,zBack);oslab(sh,LOW,top,zm.living.floor);noseLED(f,top)};
- slab(HYARC(HY.zf,HY.low),HY.zb,LOW+RISE+(NR>1?0:.003));if(NR>1)slab(HYARC(HY.zb,HY.up),HY.zb+.01,0)}
-/* sculpted entrance (Iris's reference photo, mirrored because the living/dining arch pier sits just east of the opening): flowing steps with LED strips under each nose, curved plaster ledge to the west */
-if(SCULPT){for(let k=EN.n-1;k>=0;k--){const top=-RISE*k,xw=EN.xw(k),xe=EN.xe,zf=EN.zf,dE=EN.dE(k),dM=EN.dM(k),dW=EN.dW(k),xm=(xw+xe)/2+.12;
-  const front=new THREE.Path();front.moveTo(xe,zf-dE);front.bezierCurveTo(xe,zf-dE-.22,xm+.25,zf-dM,xm,zf-dM);front.bezierCurveTo(xm-.4,zf-dM,xw,zf-dW-.12,xw,zf-dW*.45);
-  const sh=new THREE.Shape();sh.moveTo(xe,EN.zb);sh.lineTo(xe,zf-dE);sh.bezierCurveTo(xe,zf-dE-.22,xm+.25,zf-dM,xm,zf-dM);sh.bezierCurveTo(xm-.4,zf-dM,xw,zf-dW-.12,xw,zf-dW*.45);sh.lineTo(xw,EN.zb);sh.lineTo(xe,EN.zb);
-  oslab(sh,LOW,top,zm.living.floor);
-  /* warm LED strip tucked under the nose of each step */
-  {const P=front.getSpacedPoints(60),o=[];for(let i=0;i<P.length;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)];let nx=b.y-a.y,nz=-(b.x-a.x);const l=Math.hypot(nx,nz)||1;o.push([nx/l,nz/l])}
-   const sg=o[30][1]>0?-1:1;ledTube(P.map((v,i)=>new THREE.Vector3(v.x+sg*o[i][0]*.02,top-.04,v.y+sg*o[i][1]*.02)),floorG,.01);
-   /* soft glow washed onto the tread below */
-   const gl=new THREE.Shape();P.forEach((v,i)=>gl[i?'lineTo':'moveTo'](v.x+sg*o[i][0]*.02,v.y+sg*o[i][1]*.02));for(let i=P.length-1;i>=0;i--)gl.lineTo(P[i].x+sg*o[i][0]*.16,P[i].y+sg*o[i][1]*.16);
-   const gm=new THREE.Mesh(new THREE.ShapeGeometry(gl),glowMat);gm.rotation.x=Math.PI/2;gm.position.y=top-RISE+.004;gm.renderOrder=2;floorG.add(gm)}}
- /* curved ledge beside the steps */
- {const x1=X(602)-.02,x0=X(602)-.5,zf=EN.zf,sh=new THREE.Shape();sh.moveTo(x1,EN.zb-.05);sh.lineTo(x1,zf-.05);sh.bezierCurveTo(x1,zf-.3,x0+.2,zf-.42,x0,zf-.42);sh.lineTo(x0,EN.zb-.05);sh.lineTo(x1,EN.zb-.05);oslab(sh,LOW,.42,zm.living.paint)}}
+/* foyer steps with LED under each nose; the top slab sits 3 mm proud where it covers the wall's threshold (STY 3) */
+{const slab=(f,zBack,top,taper)=>{const P=f.getPoints(48),sh=new THREE.Shape();sh.moveTo(HY.x1,zBack);for(const v of P)sh.lineTo(v.x,v.y);sh.lineTo(HY.x0,zBack);sh.lineTo(HY.x1,zBack);oslab(sh,LOW,top,zm.living.floor);noseLED(f,top,RISE,taper)},
+  line=(x0,z0,x1,z1)=>{const f=new THREE.Path();f.moveTo(x0,z0);f.lineTo(x1,z1);return f};
+ for(const[c,s,t]of HYS)slab(HYARC(c,s),HY.zb+(t?0:.01),STY===3&&!t?.003:t,STY===3&&!t&&NR>1); /* taper: keep the glow on the crescent-shaped tread below */
+ if(STY===1)for(const[z,t]of NR>1?[[Z(721),-RISE],[Z(742),0]]:[[HY.zb,0]])noseLED(line(HY.x1,z,HY.x0,z),t);
+ /* library steps */
+ for(const[x,top]of NR>1?[[X(979),-RISE],[X(1000),0]]:[[X(979)-T/2,0]])noseLED(line(x,Z(700)-.02,x,Z(628)+.02),top)}
+
 /* ground with a hole over the lower courtyard */
 let ground;{const cq=RECTS.find(q=>q.room.n==='Courtyard'),sh=new THREE.Shape([new THREE.Vector2(-40,-40),new THREE.Vector2(40,-40),new THREE.Vector2(40,40),new THREE.Vector2(-40,40)]);sh.holes.push(new THREE.Path([new THREE.Vector2(cq.x0,cq.z0),new THREE.Vector2(cq.x0,cq.z1),new THREE.Vector2(cq.x1,cq.z1),new THREE.Vector2(cq.x1,cq.z0)]));
  const sg=new THREE.ShapeGeometry(sh),p=sg.attributes.position,pos=[],uv=[];for(let k=0;k<p.count;k++){pos.push(p.getX(k),GROUND-.012,p.getY(k));uv.push(p.getX(k),-p.getY(k))}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(sg.index);g.computeVertexNormals();
@@ -739,11 +721,6 @@ function buildWalls(){scene.remove(wallG);disposeTree(wallG);wallG=new THREE.Gro
   if(pw)for(const e of[a0+pw/2,b0-pw/2]){const px=v?c:e,pz=v?e:c,w=v?T+.04:pw,d=v?pw:T+.04;B(wallG,w,spr-LOW,d,q.mat(),px,LOW,pz);B(wallG,v?T+.08:pw+.04,.06,v?pw+.04:T+.08,q.mat(),px,spr-.06,pz)}
   /* thin impost band where the arch springs off a plain jamb */
   if(!pw)for(const e of[a0,b0]){const px=v?c:e,pz=v?e:c;B(wallG,v?T+.04:.03,.05,v?.03:T+.04,q.mat(),px,spr-.05,pz)}}
- /* sculpted entrance surround: one thick plaster piece with an organic opening and a warm cove light round its edge (Iris, reference photo) */
- if(SCULPT&&WH>=H){const uw=X(602),ue=X(688),D=T+.06,hole=i=>{const p=new THREE.Path();p.moveTo(ue-i,LOW+.01);p.lineTo(ue-i,1.1);p.bezierCurveTo(ue-i,2.05-i*.5,ue-.12-i*.5,2.74-i,uw+.62,2.76-i);p.bezierCurveTo(uw+.22,2.78-i,uw+i,2.62-i,uw+i,2.2);p.lineTo(uw+i,LOW+.01);return p};
-  const sh=new THREE.Shape();sh.moveTo(uw-.45,LOW);sh.lineTo(ue+.1,LOW);sh.lineTo(ue+.1,H);sh.lineTo(uw-.45,H);sh.lineTo(uw-.45,LOW);const hp=hole(0);sh.holes.push(new THREE.Path(hp.getPoints(60).reverse()));
-  const g=new THREE.ExtrudeGeometry(sh,{depth:D,bevelEnabled:true,bevelThickness:.02,bevelSize:.02,bevelSegments:4,curveSegments:40});g.translate(0,0,-D/2);const m=new THREE.Mesh(g,zm.living.paint);m.position.z=Z(721);m.castShadow=m.receiveShadow=true;wallG.add(m);
-  ledTube(hole(.035).getPoints(80).filter(v=>v.y>.05).map(v=>new THREE.Vector3(v.x,v.y,Z(721)-D/2+.03)),wallG,.012)}
  /* curved stair wall */
  /* one wall from the living room up to the stair tower's eave: same thickness and finishes inside and out on both floors (Iris) */
  const dTop=WH>H?FL+FH:FLV?FL+1.2:Math.min(H,WH);
@@ -1503,16 +1480,15 @@ st=fromHash||saved||lookState(LOOKS.findIndex(l=>l.def));
 if(innerWidth<innerHeight)cam.position.set(13,22,21);else cam.position.set(9,13,14);orbit.target.set(0,0,0);
 buildWalls();buildAll();
 /* level views: switching rebuilds the house, so the page reloads with the new flags and keeps the camera */
-{const fl={i:INSET,d:DROP,e:SCULPT,h:HYB},go=n=>{const q=(n.i?'':'r')+({15:'1',35:'4'}[n.d]||'')+(ARCH?'':'n')+(n.e||n.h?'':'e')+(n.h?'h':''),L=encL();
+{const fl={d:DROP,s:STY},go=n=>{const q=({15:'1',35:'4'}[n.d]||'')+(ARCH?'':'n')+(['','h','o'][n.s-1]),L=encL();
    try{sessionStorage.setItem('aluva-cam',JSON.stringify({p:cam.position.toArray(),t:orbit.target.toArray(),m:mode}))}catch(e){}
    history.replaceState(null,'',location.pathname+location.search+'#l'+encS(st)+(L?'_'+L:'')+(q?'~'+q:''));location.reload()};
- for(const b of document.querySelectorAll('[data-lv]')){const k=b.dataset.lv;b.setAttribute('aria-pressed',String(fl[k]));
-  b.onclick=()=>{const n={...fl,[k]:!fl[k]};if(k==='h'&&n.h)n.e=false;if(k==='e'&&n.e)n.h=false;go(n)}}
+ for(const b of document.querySelectorAll('[data-step]')){const v=+b.dataset.step;b.setAttribute('aria-pressed',String(v===STY));b.onclick=()=>{if(v!==STY)go({...fl,s:v})}}
  for(const b of document.querySelectorAll('[data-drop]')){const d=+b.dataset.drop;b.setAttribute('aria-pressed',String(d===DROP));b.onclick=()=>{if(d!==DROP)go({...fl,d})}}
- $('levNote').textContent=(NR<2?'A 15 cm drop is a single step, so there is nothing to recess: the library door sits in its wall at the edge. ':INSET?'Steps sit inside the foyer and library, so the living and dining floors run right up to the wall. At the library, short walls run in along the steps and the door sits at the top of them, opening into the library. ':'')+`${NR} ${NR>1?'risers':'riser'} of ${+(RISE*100).toFixed(1)} cm, about ${(H-LOW).toFixed(2)} m floor to ceiling in the sunken rooms. The garden stays where it is.`;
+ $('levNote').textContent=(NR<2?'A 15 cm drop is a single step, so each option shows one: a straight edge inside the wall, an arc across the wall line, or an arc out in the living room. ':'The library steps stay recessed in every option, with the door at the top of them. ')+`${NR} ${NR>1?'risers':'riser'} of ${+(RISE*100).toFixed(1)} cm, about ${(H-LOW).toFixed(2)} m floor to ceiling in the sunken rooms. The garden stays where it is.`;
  let c=null;try{c=JSON.parse(sessionStorage.getItem('aluva-cam')||'null');sessionStorage.removeItem('aluva-cam')}catch(e){}
  if(c&&c.m!=='walk'){cam.position.fromArray(c.p);orbit.target.fromArray(c.t);orbit.update()}
- if(/[r41i3]/.test(LVQ)){saveHash();setTimeout(()=>toast((NR<2?'Single step':INSET?'Recessed steps':'Steps in the rooms')+' · '+DROP+' cm drop'),600)}}
+ if(/[41i3ho]/.test(LVQ)){saveHash();setTimeout(()=>toast(['Recessed steps','Arched steps, one in and one out','Arched steps, both outside'][STY-1]+' · '+DROP+' cm drop'),600)}}
 /* layers panel: switches mirror the top-bar Walls / 1st floor buttons; arches and furniture switch in place */
 function syncLayers(){const P=(k,v)=>{const b=document.querySelector(`[data-layer=${k}]`);if(b)b.setAttribute('aria-pressed',String(!!v))};
  P('arch',ARCH);P('walls',$('tWalls').getAttribute('aria-pressed')==='true');P('ff',$('mUp').getAttribute('aria-pressed')==='true');P('furn',furnG.visible);P('person',PERSON)}
