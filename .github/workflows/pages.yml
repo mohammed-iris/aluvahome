@@ -19,8 +19,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # The viewer is offline (2026-12-23): only a page that forwards to the main site is published.
+      # To bring it back, delete this step and set path below to "."
+      - run: |
+          mkdir _site
+          echo '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=/"><title>Moved</title><a href="/">Main page</a></html>' > _site/index.html
+          cp _site/index.html _site/404.html
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
