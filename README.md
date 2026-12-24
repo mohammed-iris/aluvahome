@@ -10,6 +10,11 @@ An interactive 3D model of the ground floor, traced from the architect's furnitu
 - **Move furniture**: press and hold a piece (or click it first), then drag it. Dining chairs and bar stools move one by one, and travel with their table. In Top view pieces drag straight away. Undo (Ctrl+Z) and Reset layout sit under the title. The item panel also rotates 15°/45°, nudges 15 cm, raises it on a 10 or 15 cm plinth, hides it, or puts it back. R rotates, Delete hides. Every piece has a switch under Layers, grouped by room, so hidden furniture can be shown again there.
 - **Copy link** gives a link that opens with exactly the look and furniture layout you set up (layout is also kept in the browser).
 
+## Where it is published
+
+- **Public page:** https://mohammed-iris.github.io/aluvahome/ (GitHub Pages, updated on every merge to `main`; it opens at mohammediris.com/aluvahome/ because that domain covers the account's Pages). The website does not link to it.
+- **Claude page:** https://claude.ai/artifact/HoHfyAo4FJQzL5g3fT5Hxs, the same `index.html` and `assets/env/lebombo_1k.png`, updated by hand.
+
 ## Editing
 
 Everything lives in `index.html`. Plan coordinates are in pixels of the plan at 100 dpi (71 px ≈ 1 m):

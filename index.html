@@ -4,17 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Aluva home 3D viewer</title>
-<meta name="claude:search" content="An interactive 3D model of a single-storey home's ground floor that you can orbit, view from above, or walk through room by room. Click furniture, floors or walls to swap styles, colours and finishes, or switch between whole-house looks. It works like a lightweight architectural walkthrough or room planner.">
-<!-- colours and fonts of the main site (mohammed-iris.github.io, src/pages/shared.css.ts); opened anywhere else, the fallbacks below apply -->
-<link rel="stylesheet" href="/shared.css">
-<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta name="claude:search" content="An interactive 3D model of a two-storey home that you can orbit, view from above, or walk through room by room. Click furniture, floors or walls to swap styles, colours and finishes, or switch between whole-house looks. It works like a lightweight architectural walkthrough or room planner.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400&display=swap">
 <style>
 /* VOICE: calm, warm, practical; a home being planned together.
    IDEA: an architect's study model you can pick up and walk into.
    PICTURE: the house itself, full screen; the UI floats over it like tracing paper.
-   COLOUR and TYPE: the main site's tokens, IBM Plex Sans, Newsreader for the title. 8 px corners on controls, 12 px on panels.
+   COLOUR and TYPE: IBM Plex Sans, Newsreader for the title. 8 px corners on controls, 12 px on panels.
    LAYOUT: model fills the screen, title top-left, toolbar bottom, design panel right (bottom sheet on phones). */
-:root{color-scheme:light dark;--bg:var(--ground,light-dark(#f6f7f4,#081116));--card:color-mix(in srgb,var(--panel,light-dark(#fff,#0d1a21)) 95%,transparent);--fg:var(--ink,light-dark(#10191d,#e3eef0));--mute:var(--muted,light-dark(#51605f,#8aa2a9));--edge:var(--line,light-dark(#d3dad7,#18303a));--acc:var(--signal,light-dark(#b33a0a,#ffa24a));--focus:var(--trace,light-dark(#0a6f60,#7ee2c8));--ui:var(--sans,system-ui,sans-serif);--title:var(--serif,Georgia,serif)}
+:root{color-scheme:light dark;--bg:var(--ground,light-dark(#f6f7f4,#081116));--card:color-mix(in srgb,var(--panel,light-dark(#fff,#0d1a21)) 95%,transparent);--fg:var(--ink,light-dark(#10191d,#e3eef0));--mute:var(--muted,light-dark(#51605f,#8aa2a9));--edge:var(--line,light-dark(#d3dad7,#18303a));--acc:var(--signal,light-dark(#b33a0a,#ffa24a));--focus:var(--trace,light-dark(#0a6f60,#7ee2c8));--ui:'IBM Plex Sans',system-ui,sans-serif;--title:Newsreader,Georgia,serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden}
@@ -182,7 +180,7 @@ setTimeout(()=>fail('The 3D model is taking too long to load. Check the connecti
 </script>
 <canvas id="c" tabindex="0" aria-label="3D model of the house"></canvas>
 <div id="labels"></div>
-<header class="card"><a class="ib" id="siteHome" href="/" aria-label="Main page" hidden><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M9.5 3L4.5 8l5 5"/></svg></a><h1>Aluva home</h1><button class="qp" id="qPill" title="Switch between the light phone view and the full-quality view">Phone view</button><button class="ib" id="help" aria-label="Show tips">?</button></header>
+<header class="card"><h1>Aluva home</h1><button class="qp" id="qPill" title="Switch between the light phone view and the full-quality view">Phone view</button><button class="ib" id="help" aria-label="Show tips">?</button></header>
 <div id="hint"></div>
 <div id="modes" class="card" role="group" aria-label="View">
  <button class="b" id="mOrbit" aria-pressed="true">3D</button><button class="b" id="mWalk" aria-pressed="false">Walk</button><button class="b" id="mTop" aria-pressed="false">Top</button><button class="b" id="mUp" aria-pressed="false" title="Show the first floor">1st floor</button><button class="b" id="tWalls" aria-pressed="false" title="Full-height walls">Walls</button>
@@ -237,12 +235,10 @@ setTimeout(()=>fail('The 3D model is taking too long to load. Check the connecti
 <div id="mlab" aria-hidden="true"></div>
 <div id="measBar" class="card" role="toolbar" aria-label="Tape measure"><b>Measure</b><span id="measMsg">Click a first point</span><button class="b" id="measUndo">Undo</button><button class="b" id="measClear">Clear all</button><button class="b" id="measDone">Done</button></div>
 <div id="toast" class="card" role="status"></div>
-<script>if(self===top&&/^\/aluvahome(\/|$)/.test(location.pathname))document.getElementById('siteHome').hidden=false</script>
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
 /* bump mapping NaN guard: three's perturbNormalArb normalizes screen derivatives that can be zero, and one NaN pixel turns into a black box after bloom */
 THREE.ShaderChunk.bumpmap_pars_fragment=THREE.ShaderChunk.bumpmap_pars_fragment
  .replace('vec3 vSigmaX = normalize( dFdx( surf_pos.xyz ) );','vec3 dpx = dFdx( surf_pos.xyz ), dpy = dFdy( surf_pos.xyz );\n\t\tif ( dot( dpx, dpx ) < 1e-14 || dot( dpy, dpy ) < 1e-14 ) return surf_norm;\n\t\tvec3 vSigmaX = normalize( dpx );')
@@ -283,7 +279,11 @@ const ROOMS=[
    Library steps: none = recessed, 'b' = arched. Living arch: none = off (Iris, 22 Dec: not needed), 'a' = on. Kitchen entrance: none = arched, 'u' = raised, 'k' = flat.
    Old links: '1' = 15 cm, 'n' = flat kitchen entrance, 'v' (living arch off) is now the default, 'i' / '3' = 35 cm; 'r' is ignored. 30 cm was dropped.
    The ceiling stays at H, so a raised sunken floor means a lower room. The garden ground stays where it is (GROUND). */
-let LVQ=(()=>{const m=location.hash.match(/~([a-z0-9]*)$/);if(m)try{history.replaceState(null,'',location.hash.slice(0,m.index)||location.pathname+location.search)}catch(e){}return m?m[1]:''})();
+/* Link code: #l<look>-<layout>--<flags>, only letters, digits and hyphens. Older links used _ and ~ and still open. */
+const code=(L,q)=>'#l'+encS(st)+(L?'-'+L:'')+(q?'--'+q:'');
+/* a reload can drop the code when the page runs in a frame, so goLv leaves a copy */
+try{const g=sessionStorage.getItem('aluva-go');sessionStorage.removeItem('aluva-go');if(g)history.replaceState(null,'',g)}catch(e){}
+let LVQ=(()=>{const m=location.hash.match(/(?:~|--)([a-z0-9]*)$/);if(m)try{history.replaceState(null,'',location.hash.slice(0,m.index)||location.pathname+location.search)}catch(e){}return m?m[1]:''})();
 const DROP=/[4i3]/.test(LVQ)?35:15,GROUND=-.45;
 let ARCH=LVQ.includes('a'),KIT=/[nk]/.test(LVQ)?1:LVQ.includes('u')?2:3; /* living arch on/off; kitchen entrance 1 flat, 2 raised, 3 arched */
 const STY=LVQ.includes('h')?2:LVQ.includes('e')?1:3,LIBS=LVQ.includes('b')?2:1;
@@ -568,8 +568,12 @@ for(const[n,c,i,dx,sh]of[['Living room','#ffd3a0',3.2,.7,1],['Dining','#ffd6a6',
 function relief(on){const set=(m,t,k)=>{if(!m)return;const b=on?t:null;if(m.bumpMap!==b){m.bumpMap=b;m.bumpScale=k;m.needsUpdate=true}};
  for(const z of ZONES){const q=zm[z.k];if(!q)continue;set(q.floor,q.floor.map,1.2);set(q.paint,PLASTER,.5)}set(extMat,PLASTER,.7);
  for(const k in MCACHE)if(k[0]==='w')set(MCACHE[k],GRAIN,1.5);set(cabMat,cabMat.map,1.2)}
+/* the sky light (Radiance RGBE) kept as a plain PNG: colour in the top half, exponent in the bottom half */
+async function loadEnv(url){const im=new Image();im.src=url;await im.decode();const w=im.width,h=im.height/2,c=document.createElement('canvas');c.width=w;c.height=h*2;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
+ const d=x.getImageData(0,0,w,h*2).data,o=new Uint16Array(w*h*4),half=THREE.DataUtils.toHalfFloat,one=half(1);for(let i=0;i<o.length;i+=4){const f=2**(d[i+w*h*4]-136);for(let k=0;k<3;k++)o[i+k]=half(Math.min(d[i+k]*f,65504));o[i+3]=one}
+ const t=new THREE.DataTexture(o,w,h,THREE.RGBAFormat,THREE.HalfFloatType);t.colorSpace=THREE.LinearSRGBColorSpace;t.minFilter=t.magFilter=THREE.LinearFilter;t.flipY=true;t.needsUpdate=true;return t}
 function applyQuality(){ren.setPixelRatio(Math.min(devicePixelRatio,HQ?2:1.25));const n=HQ?4096:1024;if(sun.shadow.mapSize.x!==n){sun.shadow.mapSize.set(n,n);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}sun.shadow.radius=HQ?5:2;lampG.visible=HQ;
- if(HQ&&!hdrEnv&&!hdrLoading){hdrLoading=true;new RGBELoader().load('assets/env/lebombo_1k.hdr',t=>{const pm=new THREE.PMREMGenerator(ren);hdrEnv=pm.fromEquirectangular(t).texture;t.dispose();pm.dispose();if(HQ&&!document.body.classList.contains('photo')){scene.environment=hdrEnv;scene.environmentIntensity=HDR_I}},undefined,()=>{hdrLoading=false})}
+ if(HQ&&!hdrEnv&&!hdrLoading){hdrLoading=true;loadEnv('assets/env/lebombo_1k.png').then(t=>{const pm=new THREE.PMREMGenerator(ren);hdrEnv=pm.fromEquirectangular(t).texture;t.dispose();pm.dispose();if(HQ&&!document.body.classList.contains('photo')){scene.environment=hdrEnv;scene.environmentIntensity=HDR_I}}).catch(()=>{hdrLoading=false})}
  if(!document.body.classList.contains('photo')){scene.environment=HQ&&hdrEnv?hdrEnv:roomEnv;scene.environmentIntensity=HQ&&hdrEnv?HDR_I:.45}relief(HQ)}
 const HDR_I=.32;
 
@@ -1293,7 +1297,7 @@ const enc=s=>flat(s).map(v=>v.toString(36)).join('');
 /* short share code: the look, then only the settings changed from it (2-char position + 1-char value each) */
 const encS=s=>{const a=flat(s),d=flat(lookState(s.th));let o=s.th.toString(36);for(let i=1;i<a.length;i++)if(a[i]!==d[i])o+=i.toString(36).padStart(2,'0')+a[i].toString(36);return o};
 function decS(str){try{if(!/^[0-9a-z]+$/.test(str)||(str.length-1)%3)return null;const th=Math.min(parseInt(str[0],36),LOOKS.length-1),d=flat(lookState(th));for(let i=1;i<str.length;i+=3){const k=parseInt(str.slice(i,i+2),36);if(k>0&&k<d.length)d[k]=parseInt(str[i+2],36)}return dec(d.map(v=>v.toString(36)).join(''))}catch(e){return null}}
-const hashOf=()=>location.hash.startsWith('#look-')?dec(location.hash.slice(6)):location.hash.startsWith('#l')?decS(location.hash.slice(2).split('_')[0]):null;
+const hashOf=()=>location.hash.startsWith('#look-')?dec(location.hash.slice(6)):location.hash.startsWith('#l')?decS(location.hash.slice(2).split(/[_-]/)[0]):null;
 function dec(str){try{const a=[...str].map(ch=>parseInt(ch,36));if(a.some(isNaN)||a.length>1+ZONES.length*2+3+GROUPS.length*2||a.length<1+ZONES.length*2+3)return null;let i=0;const s={th:Math.min(a[i++],LOOKS.length-1),z:{},it:{}},df=lookState(s.th);for(const z of ZONES)s.z[z.k]=[a[i++]%FLOORS.length,a[i++]%PAINTS.length];s.ac=a[i++]%ACCENTS.length;s.cb=a[i++]%CABS.length;s.tp=a[i++]%TOPS.length;for(const k of GROUPS){if(i>=a.length){s.it[k]=df.it[k];continue}const it=ITEMS.find(t=>KEY(t)===k);s.it[k]={s:a[i++]%BUILD[it.k].st.length,c:it.cs?a[i++]%SETS[it.cs].length:(i++,0)}}return s}catch(e){return null}}
 
 function applyFinishes(){const L=LOOKS[st.th];CT.fab=SETS.fabric[L.fab][1];CT.wood=SETS.wood[L.wood][1];CT.pot=SETS.pot[L.pot][1];
@@ -1308,7 +1312,7 @@ function buildItem(it){if(it.obj){furnG.remove(it.obj);disposeTree(it.obj);it.ob
   if(h===wh||(it.cs==='wood'&&h===ch))o.material=MW(m.color.getStyle());else if(h===fh||(it.cs==='fabric'&&h===ch&&it.k!=='rug'))o.material=MF(m.color.getStyle())});
  it.obj=g;placeObj(it);if(it.fl)g.visible=ffShown();if(it.id==='person')g.visible=PERSON;furnG.add(g)}
 function buildAll(){applyFinishes();for(const it of ITEMS)buildItem(it);updateUI();saveHash()}
-let ht;function saveHash(){noteLayout();clearTimeout(ht);ht=setTimeout(()=>{const L=encL();try{history.replaceState(null,'','#l'+encS(st)+(L?'_'+L:'')+(LVQ?'~'+LVQ:''))}catch(e){}try{localStorage.setItem('aluva-look',enc(st));localStorage.setItem('aluva-layout',L)}catch(e){}},300)}
+let ht;function saveHash(){noteLayout();clearTimeout(ht);ht=setTimeout(()=>{const L=encL();try{history.replaceState(null,'',code(L,LVQ))}catch(e){}try{localStorage.setItem('aluva-look',enc(st));localStorage.setItem('aluva-layout',L)}catch(e){}},300)}
 /* placement helpers */
 const fyInv=y=>111+(y-111)/1.024;
 const itemXZ=it=>({x:X(it.x),z:it.fl?Z(fy(it.y)):Z(it.y)});
@@ -1363,7 +1367,9 @@ const toastEl=$('toast');let tt;function toast(m){toastEl.textContent=m;toastEl.
 function setQ(v,keep=true){HQ=v;if(keep)try{localStorage.setItem('aluva-hq',HQ?'1':'0')}catch(e){}for(const b of document.querySelectorAll('[data-q]'))b.setAttribute('aria-pressed',String(b.dataset.q==='1'===HQ));$('qPill').setAttribute('aria-pressed',HQ);$('qPill').textContent=HQ?'Full view':'Phone view';applyQuality();mkComp();resize()}
 for(const b of document.querySelectorAll('[data-q]'))b.onclick=()=>{if((b.dataset.q==='1')!==HQ){setQ(b.dataset.q==='1');toast(HQ?'Full view: photoreal lighting. Switch back if it feels slow.':'Phone view: lighter and smoother.')}};
 $('qPill').onclick=()=>{setQ(!HQ);toast(HQ?'Full view: photoreal lighting. Switch back if it feels slow.':'Phone view: lighter and smoother.')};
-$('share').onclick=async()=>{const L=encL(),url=location.href.split('#')[0]+'#l'+encS(st)+(L?'_'+L:'')+(LVQ?'~'+LVQ:'');try{await navigator.clipboard.writeText(url);toast('Link copied. It opens with this exact look.')}catch(e){toast(url)}};
+/* inside the claude.ai page the frame's own address is no use to anyone else */
+const SHARE_URL='https://claude.ai/artifact/HoHfyAo4FJQzL5g3fT5Hxs';
+$('share').onclick=async()=>{const L=encL(),url=(self===top?location.href.split('#')[0]:SHARE_URL)+code(L,LVQ);try{await navigator.clipboard.writeText(url);toast('Link copied. It opens with this exact look.')}catch(e){toast(url)}};
 /* sheet: one panel that shows rooms, looks, finishes, an item, or more */
 const PANEL=$('panel'),TB={rooms:$('bRooms'),ideas:$('bIdeas'),look:$('bLook'),more:$('bMore'),layers:$('bLayers')},TITLES={layers:'Layers',ideas:'Our ideas',look:'Looks',rooms:'Rooms',finish:'Rooms and finishes',more:'More'};
 const sheetOpen=()=>PANEL.classList.contains('open');
@@ -1610,7 +1616,8 @@ async function startPhoto(){if(photo)return;document.body.classList.add('photo')
   if(!photo)return;await new Promise(r=>setTimeout(r,60));PT.setScene(scene,cam);if(!photo)return;PT.reset();photo.ready=true}
  catch(e){console.error(e);toast('Photo render is not available on this device.');endPhoto()}}
 function photoStep(){if(!photo.ready){ren.render(scene,cam);return}if(PT.samples<MAXS)PT.renderSample();const n=Math.floor(PT.samples);$('pmsg').textContent=n<MAXS?`Rendering… ${n} of ${MAXS} passes`:'Done. Looking its best.';$('pbar').style.width=Math.min(100,n/MAXS*100)+'%';
- if(saveReq){saveReq=false;try{const a=document.createElement('a');a.href=cv.toDataURL('image/jpeg',.92);a.download='aluva-home-render.jpg';document.body.appendChild(a);a.click();a.remove();toast('Image saved. If nothing downloaded, take a screenshot instead.')}catch(e){toast('Saving is blocked here. Take a screenshot instead.')}}}
+ if(saveReq){saveReq=false;const im=cv.toDataURL('image/jpeg',.92);if(window.claude?.use){saveInClaude(im);return}try{const a=document.createElement('a');a.href=im;a.download='aluva-home-render.jpg';document.body.appendChild(a);a.click();a.remove();toast('Image saved. If nothing downloaded, take a screenshot instead.')}catch(e){toast('Saving is blocked here. Take a screenshot instead.')}}}
+async function saveInClaude(im){try{const d=await claude.use('downloads');if(!d)throw 0;const b=Uint8Array.from(atob(im.split(',')[1]),c=>c.charCodeAt(0));await d.save({filename:'aluva-home-render.jpg',data:new Blob([b],{type:'image/jpeg'})});toast('Image saved.')}catch(e){toast('Not saved. You can take a screenshot instead.')}}
 function endPhoto(){if(!photo)return;scene.background=photo.bg;scene.environment=photo.env;scene.environmentIntensity=photo.ei;if(photo.sky)photo.sky.dispose();if(box)box.visible=true;measG.visible=true;photo=null;orbit.enabled=mode!=='walk';document.body.classList.remove('photo');resize()}
 $('render').onclick=()=>{closeSheet();startPhoto()};$('pclose').onclick=endPhoto;$('psave').onclick=()=>{saveReq=true};
 addEventListener('keydown',e=>{if(photo&&e.key==='Escape')endPhoto()});
@@ -1619,14 +1626,14 @@ addEventListener('keydown',e=>{if(photo&&e.key==='Escape')endPhoto()});
 const fromHash=hashOf();
 let saved=null;try{saved=dec(localStorage.getItem('aluva-look')||'')}catch(e){}
 st=fromHash||saved||lookState(LOOKS.findIndex(l=>l.def));
-{let L='';if(location.hash.startsWith('#l')&&!location.hash.startsWith('#look-'))L=location.hash.slice(2).split('_')[1]||'';else try{L=localStorage.getItem('aluva-layout')||''}catch(e){}decL(L)}
+{let L='';if(location.hash.startsWith('#l')&&!location.hash.startsWith('#look-'))L=location.hash.slice(2).split(/[_-]/)[1]||'';else try{L=localStorage.getItem('aluva-layout')||''}catch(e){}decL(L)}
 if(innerWidth<innerHeight)cam.position.set(13,22,21);else cam.position.set(9,13,14);orbit.target.set(0,0,0);
 buildWalls();buildAll();
 /* level views: switching rebuilds the house, so the page reloads with the new flags and keeps the camera */
 /* steps and floor drop are built into the house, so these choices reload the page; the view, walls, floor and open panel come back as they were */
 function goLv(o){const L=encL(),q=lvFlags(o);
  try{sessionStorage.setItem('aluva-cam',JSON.stringify({p:cam.position.toArray(),t:orbit.target.toArray(),m:mode,w:$('tWalls').getAttribute('aria-pressed')==='true',f:FLV,h:!furnG.visible,k:mode==='walk'?[pos.x,pos.z,yaw,pitch,wl]:0,o:PANEL.dataset.view==='layers'&&sheetOpen()?[...ROPEN]:0,y:PANEL.scrollTop,u:undoL.slice(-20)}))}catch(e){}
- history.replaceState(null,'',location.pathname+location.search+'#l'+encS(st)+(L?'_'+L:'')+(q?'~'+q:''));location.reload()}
+ const go=code(L,q);try{sessionStorage.setItem('aluva-go',go)}catch(e){}history.replaceState(null,'',go);location.reload()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-lv]');if(!b)return;const k=b.dataset.lv,v=+b.dataset.v;
  if(k==='a'||k==='k'){if(k==='a')ARCH=!ARCH;else KIT=v;LVQ=lvFlags();buildWalls();saveHash();renderRooms();toast((k==='a'?(ARCH?'Living room arch on':'Living room arch off'):['Flat kitchen entrance, 7 ft','Raised kitchen entrance','Arched kitchen entrance'][KIT-1])+(WH>=H?'':'. Walk through to see it.'));return}
  if({d:DROP,s:STY===2?3:STY,l:LIBS}[k]!==v)goLv({[k]:v})});
