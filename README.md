@@ -12,7 +12,8 @@ An interactive 3D model of the ground floor, traced from the architect's furnitu
 
 ## Where it is published
 
-The viewer has its own page, separate from the website: https://claude.ai/artifact/HoHfyAo4FJQzL5g3fT5Hxs (`index.html` and `assets/env/lebombo_1k.png`, the same files as here, with the `downloads` capability for Save image). A merge here does not update that page; publish the two files to it again. `/aluvahome/` on the website stays offline and only forwards to the main page.
+- **Public page:** https://mohammed-iris.github.io/aluvahome/ (GitHub Pages, updated on every merge to `main`; it opens at mohammediris.com/aluvahome/ because that domain covers the account's Pages). The website does not link to it.
+- **Claude page:** https://claude.ai/artifact/HoHfyAo4FJQzL5g3fT5Hxs, the same `index.html` and `assets/env/lebombo_1k.png`, updated by hand.
 
 ## Editing
 
